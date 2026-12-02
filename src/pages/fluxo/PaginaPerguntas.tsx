@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, CircleX, Plus, Trash2 } from 'lucide-react';
 import { Button, Checkbox, DatePicker, Dialog, Dropdown, Feedback, Input } from '../../index';
 import { buscarEnderecoPorCep, formatarCep, formatarCpf } from '../PessoasEnvolvidas/formatos';
@@ -9,18 +9,27 @@ import { useEdicaoDoResumo, SALVAR_E_VOLTAR } from './edicaoDoResumo';
 import { irParaCampo, useFocoInicial } from './foco';
 import { AjudaDoCampo } from './AjudaDoCampo';
 import { AvisoDeErros, levarAoPrimeiroErro } from './AvisoDeErros';
+import { SaibaMais } from './SaibaMais';
+import { useVersaoDoFluxo } from './versao';
 import { GrupoOpcoes, OpcaoCard } from './OpcaoCard';
 import {
   CAMPOS_ENDERECO, ESTADOS_DO_ITEM, erroDaPergunta, errosDoInventario, ITEM_VAZIO, lerInventario, type ItemInventario, formatarMoeda, formatarPercentual, lerParteDaResposta, opcoesVisiveis, PAGINA_POR_ID, perguntaVisivel, soNumeros,
-  type PaginaFluxo, type Pergunta, type PerguntaCampo,
+  type PaginaDefLike, type PaginaFluxo, type Pergunta, type PerguntaCampo,
 } from './perguntas';
 import { construirResumo, paginaDoItem, TOTAL_PAGINAS } from './resumo';
+import type { ResumoGrupo } from './ResumoArvore';
 import { CONJUGE_VAZIO, lerRespostas, salvarContrato, salvarRespostas, type Contrato, type DadosConjuge, type Imovel, type ParteResp, type Respostas } from './respostas';
 import styles from './PaginaPerguntas.module.css';
 
 export interface PaginaPerguntasProps {
-  /** Qual página (5 a 9) mostrar. */
-  pagina: PaginaFluxo;
+  /** Qual página (5 a 9) mostrar. Obrigatória, a menos que `definicao` seja informada. */
+  pagina?: PaginaFluxo;
+  /** Uma página montada de outro jeito (por exemplo, no fluxo da versão 2), com as mesmas perguntas reaproveitadas. Tem prioridade sobre `pagina`. */
+  definicao?: PaginaDefLike;
+  /** Conteúdo extra logo abaixo do título da página (por exemplo, um aviso com dados já informados). */
+  complemento?: ReactNode;
+  /** Grupos a mais no resumo da lateral (por exemplo, o que já foi respondido em outras etapas da versão 2). */
+  resumoExtra?: (contrato: Contrato) => ResumoGrupo[];
   /** Respostas já dadas nesta tela (para mostrar a tela preenchida). Sem isso, usa a sessão do protótipo. */
   inicial?: Contrato;
   /** Tipo de imóvel escolhido na página 1 (decide, por exemplo, se pergunta do condomínio). Sem isso, usa a sessão. */
@@ -49,9 +58,10 @@ const UFS_OPCOES = UFS;
  * perguntas só aparecem conforme respostas anteriores. Tudo o que é respondido é guardado na hora e aparece no resumo,
  * onde cada item leva de volta à pergunta.
  */
-export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mostrarErros = false, persistir = true, pessoas, textoSeguinte = 'Seguinte', onSair, onVoltar, onIrParaSecao, onSeguinte }: PaginaPerguntasProps) {
-  const def = PAGINA_POR_ID[pagina];
-  const doResumo = useEdicaoDoResumo(pagina) && !!onVoltarAoResumo;
+export function PaginaPerguntas({ onVoltarAoResumo, pagina, definicao, complemento, resumoExtra, inicial, imovel, mostrarErros = false, persistir = true, pessoas, textoSeguinte = 'Seguinte', onSair, onVoltar, onIrParaSecao, onSeguinte }: PaginaPerguntasProps) {
+  const def: PaginaDefLike = definicao ?? PAGINA_POR_ID[pagina as PaginaFluxo];
+  const versao = useVersaoDoFluxo();
+  const doResumo = useEdicaoDoResumo(def.id as PaginaFluxo, def.perguntas.map(q => q.id)) && !!onVoltarAoResumo;
   const sessao = useMemo(() => (persistir ? lerRespostas() : {}), [persistir]);
   const [valores, setValores] = useState<Contrato>({ ...sessao.contrato, ...inicial });
   const [tentou, setTentou] = useState(mostrarErros);
@@ -81,7 +91,7 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
     }
     setAnuenteAberto(null);
   };
-  const casadas = pagina === 'valores' && exigeAnuencia(valores) ? pessoasCasadas(locador, locatario) : [];
+  const casadas = def.perguntas.some(p => p.id === 'va-prazo') && exigeAnuencia(valores) ? pessoasCasadas(locador, locatario) : [];
   const qtdErros = erros.length + anuenciasPendentes(valores, locador, locatario).length;
   // junta campos digitados que aparecem em sequência; escolhas em cards e o endereço ficam sozinhos
   type Bloco = { secao?: string; secaoAjuda?: string; subsecao?: string; campos?: PerguntaCampo[]; pergunta?: Pergunta };
@@ -127,7 +137,7 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
     (doResumo ? onVoltarAoResumo : onSeguinte)?.();
   };
 
-  const resumo = construirResumo({
+  const resumoBase = construirResumo({
     atual: def.grupo,
     uso: sessao.uso,
     imovel: tipoImovel,
@@ -138,9 +148,10 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
     usoAoPreencherLocador: sessao.usoAoPreencherLocador,
     contrato: valores,
   });
+  const resumo = resumoExtra ? [...resumoBase, ...resumoExtra(valores)] : resumoBase;
 
   const irPara = (grupo: string, item?: string) => {
-    if (paginaDoItem(item) === pagina) { irParaCampo(raiz.current, item); return; }
+    if (def.perguntas.some(p => p.id === item) || paginaDoItem(item) === def.id) { irParaCampo(raiz.current, item); return; }
     onIrParaSecao?.(grupo, item);
   };
 
@@ -161,6 +172,7 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
             </div>
           ))}
         </div>
+        {bloco.campos.map(p => p.saibaMais && <SaibaMais key={`saiba-${p.id}`} {...p.saibaMais} />)}
       </div>
       {/* prazo de 10 anos ou mais: logo abaixo do prazo, quem é casado(a) precisa dos dados do cônjuge anuente */}
       {casadas.length > 0 && bloco.campos.some(p => p.id === 'va-prazo') && (
@@ -177,7 +189,7 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
           <FormParte papel={p.papel} dados={lerParteDaResposta(valores, p.id)} onChange={d => mudar(p.id, JSON.stringify(d))} tentou={tentou} foco={`${p.id}-dados`} />
         )}
         {p.tipo === 'multi' && (
-          <GrupoOpcoes legenda={p.legenda} ajuda={p.ajuda} colunas={2} curtas>
+          <GrupoOpcoes legenda={p.legenda} ajuda={p.ajuda} colunas={2} curtas erro={erroDe(p)}>
             {opcoesDisponiveis(p).map(o => (
               <Checkbox key={o.valor} label={o.titulo} checked={(valores[p.id] ?? '').split(',').includes(o.valor)} onChange={() => alternar(p, o.valor)} />
             ))}
@@ -193,6 +205,8 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
         {p.tipo === 'inventario' && <InventarioDoImovel ajuda={p.ajuda} valores={valores} id={p.id} onChange={v => mudar(p.id, v)} tentou={tentou} />}
         {p.tipo === 'endereco' && <EnderecoDoImovel titulo={p.titulo} valores={valores} onChange={setValores} tentou={tentou} />}
       </div>
+      {p.depois?.(valores)}
+      {p.saibaMais && <SaibaMais {...p.saibaMais} />}
     </div>
   ));
 
@@ -203,6 +217,8 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
           <h1 className={styles.h1}>{def.titulo}</h1>
           <p className={styles.lead}>{def.lead}</p>
         </header>
+
+        {complemento}
 
         {def.explicacao && <Feedback type="info" title={def.explicacao.titulo} message={def.explicacao.texto} />}
 
@@ -228,6 +244,8 @@ export function PaginaPerguntas({ onVoltarAoResumo, pagina, inicial, imovel, mos
         {def.rodape && (def.rodape.discreto
           ? <p className={styles.notaFinal}>{def.rodape.texto}</p>
           : <Feedback type="info" title={def.rodape.titulo} message={def.rodape.texto} />)}
+
+        {versao?.antesDasAcoes}
 
         <div className={styles.acoes}>
           <Button variant="ghost" onClick={onVoltar}>Voltar</Button>
@@ -322,6 +340,9 @@ function Campo({ p, valor, erro, onChange, onBlur }: { p: PerguntaCampo; valor: 
   if (p.tipo === 'moeda') return <Input {...comum} value={valor} inputMode="numeric" placeholder={p.placeholder} onChange={e => onChange(formatarMoeda(e.target.value))} />;
   if (p.tipo === 'percentual') return <Input {...comum} value={valor} inputMode="decimal" placeholder={p.placeholder} onChange={e => onChange(formatarPercentual(e.target.value))} />;
   if (p.tipo === 'numero') return <Input {...comum} value={valor} inputMode="numeric" placeholder={p.placeholder} onChange={e => onChange(soNumeros(e.target.value).slice(0, 3))} />;
+  if (p.formato === 'cpf') return <Input {...comum} value={valor} inputMode="numeric" placeholder="000.000.000-00" onChange={e => onChange(formatarCpf(e.target.value))} />;
+  if (p.formato === 'email') return <Input {...comum} type="email" inputMode="email" value={valor} placeholder={p.placeholder} onChange={e => onChange(e.target.value)} />;
+  if (p.formato === 'uf') return <Dropdown label={p.label} helperText={p.ajuda} options={UFS_OPCOES} value={valor || undefined} onChange={v => { onChange(v); onBlur(); }} error={erro} />;
   return <Input {...comum} value={valor} placeholder={p.placeholder} onChange={e => onChange(e.target.value)} />;
 }
 

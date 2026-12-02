@@ -91,4 +91,15 @@ export const notasDev: NotaDev[] = [
       { telas: ['telas-0-'], alvo: { seletor: '[aria-label^="Exemplo: um contrato comum"]' } },
     ],
   },
+  {
+    id: 'regras-uso-prazo',
+    titulo: 'Regras do uso e do prazo (versão 2)',
+    texto:
+      'O uso (moradia ou temporada), o condomínio e o prazo são respondidos uma vez, nas 3 perguntas rápidas do começo, e não se repetem. 1) Temporada: o prazo é em DIAS, de 1 a 90, e mostra o aviso de cobrança antecipada (Lei 8.245/1991, arts. 48 e 49); guardar a unidade em "va-prazo-unidade" = "dias". 2) Moradia: o prazo é em MESES, de 1 a 360, ou "Sem prazo definido" (unidade "indeterminado", sem valor). Avisos: menos de 30 meses (ao fim, o contrato continua sem prazo e a retomada só nos casos da lei); 30 meses ou mais (retomada com aviso de 30 dias); 120 meses (10 anos) ou mais (o cônjuge precisa concordar: art. 3º). 3) Anuência conjugal: só vale com prazo em meses de 120 ou mais. Nas Partes, quem é casado(a) passa a ter os dados do cônjuge obrigatórios e a tela explica por quê. Temporada e sem prazo nunca exigem. 4) Impactos: na temporada, o reajuste do aluguel e a isenção da multa por sair antes do prazo, que dependem de meses de contrato, não são perguntados. O condomínio define se aparecem as perguntas e as cláusulas de condomínio (Valores e resumos). 5) Mudar o uso depois apaga o prazo digitado, porque a unidade muda. Validar com o jurídico: os prazos, as leis citadas e o que mais a temporada muda (multa, garantias, retomada).',
+    locais: [
+      { telas: ['telas-v2-0-antes-'], alvo: { seletor: 'h1' } },
+      // onde a regra dos 10 anos aparece
+      { telas: ['telas-v2-1-partes--locador', 'telas-v2-1-partes--locatario'] },
+    ],
+  },
 ];

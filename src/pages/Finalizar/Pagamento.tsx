@@ -25,6 +25,8 @@ export interface PagamentoProps {
   onVoltar?: () => void;
   /** Pagamento aprovado: a janela fecha e a pessoa volta para o fluxo da marca. */
   onPago?: () => void;
+  /** Valor de cada estilo, quando muda conforme o plano escolhido (versão 2). Sem isso, usa o valor padrão de cada estilo. */
+  precos?: Partial<Record<string, string>>;
 }
 
 /**
@@ -35,10 +37,10 @@ export interface PagamentoProps {
  * abrir de novo. A janela aqui é uma simulação: o visual real é do gateway. O valor e os dados pedidos ainda precisam ser
  * confirmados com o cliente.
  */
-export function Pagamento({ abrirAoEntrar = true, estado = 'escolha', fechou = false, onSair, onVoltar, onPago }: PagamentoProps) {
+export function Pagamento({ abrirAoEntrar = true, estado = 'escolha', fechou = false, onSair, onVoltar, onPago, precos }: PagamentoProps) {
   const estilo = lerRespostas().contrato?.['fi-estilo'] ?? '';
   // cada estilo tem o seu valor: o pagamento mostra o do estilo escolhido
-  const VALOR = precoDoEstilo(estilo);
+  const VALOR = precos?.[estilo] ?? precoDoEstilo(estilo);
   const [aberta, setAberta] = useState(abrirAoEntrar && !fechou);
   const [cancelou, setCancelou] = useState(fechou);
   const [forma, setForma] = useState<Forma>(estado === 'pix-expirado' ? 'pix' : 'pix');

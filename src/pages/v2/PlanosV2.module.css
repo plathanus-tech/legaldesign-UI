@@ -1,0 +1,39 @@
+/* Escolha do plano na tela inicial da versão 2. Dois cards com a mesma estrutura, só bordas, superfícies e tipografia. Só tokens. */
+.planos { display: flex; flex-direction: column; gap: var(--spacing-xl); scroll-margin-top: var(--spacing-xl); }
+
+.cabecalho { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.h2 { margin: 0; font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); color: var(--color-text-primary); text-wrap: balance; }
+@media (min-width: 768px) { .h2 { font: var(--text-heading-5); letter-spacing: var(--text-heading-5-tracking); } }
+.lead { margin: 0; max-width: 36rem; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
+
+.grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-lg); align-items: stretch; }
+@media (min-width: 768px) { .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Card: a decisão (preço e botão) fica sempre no pé, na mesma altura nos dois */
+.card { display: flex; flex-direction: column; gap: var(--spacing-lg); padding: var(--spacing-lg); background: var(--color-bg-surface); border-radius: var(--radius-card); box-shadow: var(--shadow-xs); }
+@media (min-width: 768px) { .card { padding: var(--spacing-xl); } }
+
+.topo { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.eixo { margin: 0; font: var(--text-caption-m); font-weight: var(--font-weight-label); letter-spacing: var(--text-caption-m-tracking); text-transform: uppercase; color: var(--color-text-brand); }
+.nome { margin: 0; font: var(--text-heading-5); letter-spacing: var(--text-heading-5-tracking); color: var(--color-text-primary); }
+.descricao { margin: 0; max-width: 26rem; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
+
+/* Benefícios: lista de linhas finas, sem ícones */
+.beneficios { flex: 1; list-style: none; margin: 0; padding: 0; border-top: var(--border-width-thin) solid var(--color-border-subtle); }
+.beneficios li { padding-block: var(--spacing-sm); border-bottom: var(--border-width-thin) solid var(--color-border-subtle); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-primary); }
+
+.decisao { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.decisao > button { width: 100%; margin-top: var(--spacing-sm); }
+.preco { margin: 0; display: flex; align-items: baseline; gap: var(--spacing-sm); }
+/* o botão de informação fica colado no valor */
+.valorComInfo { display: inline-flex; align-items: center; gap: var(--spacing-2xs); }
+.precoRotulo { font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.precoValor { font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.estilos { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-tertiary); }
+
+/* Área compartilhada abaixo dos cards: discreta */
+.rodape { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); text-align: center; }
+.seguranca { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--spacing-xs); font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.seguranca svg { flex-shrink: 0; color: var(--color-text-brand); }
+.modelo { margin: 0; max-width: 40rem; font: var(--text-caption-m); letter-spacing: var(--text-caption-m-tracking); color: var(--color-text-tertiary); }
+.nota { display: block; margin-top: var(--spacing-2xs); }

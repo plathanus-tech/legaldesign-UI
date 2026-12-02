@@ -4,6 +4,7 @@ import { ListChecks,
   Lock, Percent, QrCode, Receipt, Scale, ShieldCheck, Sofa, Trash2, Users, Wrench,
 } from 'lucide-react';
 import { validarParte } from '../PessoasEnvolvidas/FormParte';
+import { cpfValido } from '../PessoasEnvolvidas/formatos';
 import { LOCADOR_VAZIO, type Contrato, type DadosLocador, type Imovel } from './respostas';
 
 /**
@@ -32,7 +33,13 @@ const mesCabeNoContrato = (mes: number) => (c: Contrato) => {
   return !(Number.isInteger(prazo) && prazo > 0) || mes <= prazo;
 };
 
+import type { SaibaMaisDados } from './SaibaMais';
+
 interface Base {
+  /** Conteúdo que aparece logo abaixo da pergunta, a partir do que já foi respondido (por exemplo, os contatos já informados). */
+  depois?: (c: Contrato) => ReactNode;
+  /** "Saiba mais" deste assunto: um accordion logo abaixo da pergunta (o card). */
+  saibaMais?: SaibaMaisDados;
   /** Também é o id do item no resumo e o `data-foco` do campo. Sempre começa com o prefixo da página (ex.: `va-`). */
   id: string;
   /** Nome do item no resumo. */
@@ -56,6 +63,8 @@ export interface PerguntaMulti extends Base {
   opcoes: Array<{ valor: string; titulo: string }>;
   /** Não oferece o que já foi marcado nesta outra pergunta (id). */
   excluirDe?: string;
+  /** Pede pelo menos uma opção marcada. Sem isso, não marcar nada também é uma resposta. */
+  obrigatoria?: boolean;
 }
 export interface PerguntaCampo extends Base {
   tipo: 'texto' | 'moeda' | 'numero' | 'data' | 'percentual';
@@ -69,6 +78,8 @@ export interface PerguntaCampo extends Base {
   colado?: boolean;
   /** Ícone de ajuda ao lado do rótulo, com uma dica em painel flutuante (título e parágrafos). */
   dica?: { titulo: string; texto: string[] };
+  /** Máscara e validação de um campo de texto: CPF, e-mail ou estado (UF, escolhido numa lista). Sem isso, é um texto livre. */
+  formato?: 'cpf' | 'email' | 'uf';
   /** Só para números: menor e maior valor aceitos. */
   min?: number;
   max?: number;
@@ -137,8 +148,17 @@ export interface PaginaDef {
   perguntas: Pergunta[];
 }
 
+/** Uma página montada com as mesmas perguntas, mas com outro id e outra numeração (usada pela versão 2 do fluxo). */
+export type PaginaDefLike = Omit<PaginaDef, 'id' | 'numero'> & { id: string; numero: number };
+
 /** Imóvel em condomínio (escolhido na página 1): libera as perguntas do condomínio. */
-const EM_CONDOMINIO = (_c: Contrato, ctx: { imovel?: Imovel }): boolean => ctx.imovel === 'casa-condominio' || ctx.imovel === 'apartamento-condominio' || ctx.imovel === 'condominio';
+export const EM_CONDOMINIO = (_c: Contrato, ctx: { imovel?: Imovel }): boolean => ctx.imovel === 'casa-condominio' || ctx.imovel === 'apartamento-condominio' || ctx.imovel === 'em-condominio';
+
+/**
+ * Temporada (versão 2): o prazo vem em dias (até 90) e não em meses. Reajuste e isenção da multa dependem de meses de contrato, então só valem
+ * para moradia. Sem a unidade (versão 1 e moradia), tudo vale como antes.
+ */
+export const NAO_E_TEMPORADA = (c: Contrato): boolean => c['va-prazo-unidade'] !== 'dias';
 
 const UTILIDADES = [
   { valor: 'agua', titulo: 'Água' },
@@ -242,7 +262,7 @@ export const PAGINAS: PaginaDef[] = [
         ],
       },
       {
-        id: 'va-reajuste', rotulo: 'Reajuste do aluguel', tipo: 'opcoes', colunas: 3,
+        id: 'va-reajuste', rotulo: 'Reajuste do aluguel', tipo: 'opcoes', colunas: 3, quando: NAO_E_TEMPORADA,
         legenda: 'Como o aluguel será reajustado?',
         ajuda: 'O reajuste atualiza o valor do aluguel conforme o índice definido no contrato. O primeiro acontece após 12 meses e os próximos seguem o mesmo intervalo',
         opcoes: [
@@ -409,7 +429,7 @@ export const PAGINAS: PaginaDef[] = [
       // Isenção da multa depois de um período mínimo (a "desoneração" do mapa do cliente). Os textos precisam de validação jurídica.
       {
         id: 'sa-desoneracao', rotulo: 'Isenção da multa depois de um tempo', tipo: 'opcoes', colunas: 2,
-        quando: c => c['sa-multa'] === 'proporcional',
+        quando: c => c['sa-multa'] === 'proporcional' && NAO_E_TEMPORADA(c),
         legenda: 'Depois de um tempo mínimo, a multa deixa de valer?', ajuda: 'É a isenção da multa para quem já cumpriu um período mínimo do contrato e avisa antes de sair',
         opcoes: [
           { valor: 'nao', titulo: 'Não', descricao: 'A multa vale até o fim do contrato.', efeito: 'A multa por sair antes do prazo vale até o fim do contrato.', icone: <Ban /> },
@@ -418,8 +438,8 @@ export const PAGINAS: PaginaDef[] = [
           { valor: 'outro', titulo: 'Outro', descricao: 'Escolher outro mês e outro aviso.', efeito: 'Depois de um período mínimo, quem sair avisando antes não paga multa.', icone: <Scale /> },
         ],
       },
-      { id: 'sa-desoneracao-mes', rotulo: 'Mês em que a isenção começa', quando: c => c['sa-multa'] === 'proporcional' && c['sa-desoneracao'] === 'outro', tipo: 'numero', label: 'A partir de qual mês?', ajuda: 'Número do mês do contrato, por exemplo 18', unidade: 'º mês', min: 1, max: 120 },
-      { id: 'sa-desoneracao-aviso', rotulo: 'Aviso para ter a isenção', quando: c => c['sa-multa'] === 'proporcional' && c['sa-desoneracao'] === 'outro', tipo: 'numero', label: 'Com quantos dias de aviso?', ajuda: 'Quanto tempo antes quem está alugando avisa para ter a isenção', unidade: 'dias', min: 1, max: 365 },
+      { id: 'sa-desoneracao-mes', rotulo: 'Mês em que a isenção começa', quando: c => c['sa-multa'] === 'proporcional' && c['sa-desoneracao'] === 'outro' && NAO_E_TEMPORADA(c), tipo: 'numero', label: 'A partir de qual mês?', ajuda: 'Número do mês do contrato, por exemplo 18', unidade: 'º mês', min: 1, max: 120 },
+      { id: 'sa-desoneracao-aviso', rotulo: 'Aviso para ter a isenção', quando: c => c['sa-multa'] === 'proporcional' && c['sa-desoneracao'] === 'outro' && NAO_E_TEMPORADA(c), tipo: 'numero', label: 'Com quantos dias de aviso?', ajuda: 'Quanto tempo antes quem está alugando avisa para ter a isenção', unidade: 'dias', min: 1, max: 365 },
       // Vistoria de saída: só sim ou não (os detalhes seguem o texto padrão do contrato). Os textos precisam de validação jurídica.
       {
         id: 'sa-vistoria', rotulo: 'Vistoria de saída', tipo: 'opcoes', curtas: true,
@@ -471,7 +491,7 @@ export const formatarData = (iso: string): string => (/^\d{4}-\d{2}-\d{2}$/.test
 export function erroDaPergunta(p: Pergunta, c: Contrato): string | undefined {
   // uma resposta que deixou de ser oferecida (por exemplo, "a partir do 24º mês" depois de o contrato ficar mais curto) pede nova escolha
   if (p.tipo === 'opcoes') return opcoesVisiveis(p.opcoes, c).some(o => o.valor === c[p.id]) ? undefined : `Escolha uma opção em “${p.rotulo}”.`;
-  if (p.tipo === 'multi') return undefined; // marcar nada também é uma resposta
+  if (p.tipo === 'multi') return p.obrigatoria && !(c[p.id] ?? '').split(',').some(Boolean) ? 'Marque pelo menos uma opção.' : undefined; // sem `obrigatoria`, marcar nada também é uma resposta
   if (p.tipo === 'inventario') {
     const e = errosDoInventario(lerInventario(c, p.id));
     return e.geral ?? (e.linhas.some(l => l.item || l.qtd) ? 'Corrija os itens marcados.' : undefined);
@@ -487,7 +507,9 @@ export function erroDaPergunta(p: Pergunta, c: Contrato): string | undefined {
     return undefined;
   }
   const v = (c[p.id] ?? '').trim();
-  if (!v) return p.opcional ? undefined : 'Preencha este campo.';
+  if (!v) return p.opcional ? undefined : (p.formato === 'uf' ? 'Escolha o estado.' : 'Preencha este campo.');
+  if (p.formato === 'cpf' && !cpfValido(v)) return 'Informe um CPF válido.';
+  if (p.formato === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Informe um e-mail válido.';
   if (p.tipo === 'numero') {
     const n = Number(v);
     if (!Number.isInteger(n) || (p.min !== undefined && n < p.min) || (p.max !== undefined && n > p.max)) return `Informe um número de ${p.min ?? 0} a ${p.max}.`;
@@ -539,6 +561,7 @@ export function valorNoResumo(p: Pergunta, c: Contrato): string {
   if (p.id === 'sa-desoneracao-aviso') return `${v} ${Number(v) === 1 ? 'dia' : 'dias'}`;
   if (p.id === 'sa-aviso') return `${v} ${Number(v) === 1 ? 'dia' : 'dias'}`;
   if (p.id === 'sa-caucao') return `${v} ${Number(v) === 1 ? 'aluguel' : 'aluguéis'}`;
+  if (p.id === 'va-prazo' && c['va-prazo-unidade'] === 'dias') return `${v} ${Number(v) === 1 ? 'dia' : 'dias'}`;
   if (p.unidade) return `${v} ${p.unidade}`;
   return v;
 }

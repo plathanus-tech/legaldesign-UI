@@ -4,17 +4,18 @@
  * conseguirem "lembrar" o que foi preenchido ao ir e voltar. No produto real isso é estado em memória: o documento
  * e os dados pessoais não são guardados em nenhum lugar (ver escopo).
  */
-export type Uso = 'residencial' | 'comercial';
-export type Imovel = 'casa-condominio' | 'apartamento-condominio' | 'casa-fora' | 'condominio' | 'fora-condominio';
+export type Uso = 'residencial' | 'temporada';
+/** `em-condominio` e `sem-condominio` vêm da pergunta rápida "Fica em condomínio?" da versão 2; os três primeiros, da escolha detalhada da versão 1. */
+export type Imovel = 'casa-condominio' | 'apartamento-condominio' | 'casa-fora' | 'em-condominio' | 'sem-condominio';
 export type TipoLocador = 'pessoa' | 'empresa';
 
-export const TITULO_USO: Record<Uso, string> = { residencial: 'Residencial', comercial: 'Comercial' };
+export const TITULO_USO: Record<Uso, string> = { residencial: 'Moradia', temporada: 'Temporada' };
 export const TITULO_IMOVEL: Record<Imovel, string> = {
   'casa-condominio': 'Casa em condomínio',
   'apartamento-condominio': 'Apartamento em condomínio',
   'casa-fora': 'Casa fora de condomínio',
-  condominio: 'Em condomínio',
-  'fora-condominio': 'Fora de condomínio',
+  'em-condominio': 'Em condomínio',
+  'sem-condominio': 'Sem condomínio',
 };
 
 /**
@@ -40,6 +41,19 @@ export interface DadosLocador {
   creci: string;
   /** Responsável pela intermediação: o CPF do representante legal, quando o cadastro é de uma imobiliária (o nome dele usa o campo `representante`). */
   representanteCpf: string;
+  /** Só no plano Profissional da versão 2: quando cada proprietário cobra a sua parte, a porcentagem de cada um (a soma dos proprietários dá 100). */
+  percentual?: string;
+  /** Só na versão 2, para o proprietário (pessoa): maior ou menor de 18 anos. Vazio = ainda não respondeu; sem o campo, a pergunta não existe (versão 1). */
+  idade?: '' | 'maior' | 'menor';
+  /** Quando o proprietário é menor de idade: quem responde por ele (Mãe, Pai ou Tutor(a)). O nome e o CPF dele usam `representante` e `representanteCpf`. */
+  representanteQuem?: string;
+  /** Quando o proprietário é menor de idade: a nacionalidade, a profissão e o estado civil do representante legal. */
+  representanteNacionalidade?: string;
+  representanteProfissao?: string;
+  representanteEstadoCivil?: string;
+  /** Versão 2, para proprietário e quem está alugando: por onde chegam os avisos do contrato. Com o proprietário menor de idade, são os do representante legal. Sem o campo, a pergunta não existe (versão 1). */
+  email?: string;
+  celular?: string;
   cep: string;
   logradouro: string;
   numero: string;
@@ -103,8 +117,8 @@ const CHAVE = 'legal-design.respostas.v2';
 
 /** Tipos de imóvel que cada uso oferece (a mesma lista da primeira página). Serve para descartar uma escolha que não vale mais. */
 const IMOVEIS_POR_USO: Record<Uso, Imovel[]> = {
-  residencial: ['casa-condominio', 'apartamento-condominio', 'casa-fora'],
-  comercial: ['condominio', 'fora-condominio'],
+  residencial: ['casa-condominio', 'apartamento-condominio', 'casa-fora', 'em-condominio', 'sem-condominio'],
+  temporada: ['casa-condominio', 'apartamento-condominio', 'casa-fora', 'em-condominio', 'sem-condominio'],
 };
 
 export function lerRespostas(): Respostas {

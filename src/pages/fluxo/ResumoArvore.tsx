@@ -68,7 +68,8 @@ function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, i
   const faltam = grupo.faltam ?? [];
   // seções com respostas ou em que a pessoa está começam abertas; as que ainda não chegaram começam fechadas, mas dá para abrir e ver o que falta
   const [aberto, setAberto] = useState(total > 0 || estado === 'atual');
-  const podeRecolher = total > 0 || faltam.length > 0;
+  // toda seção tem a seta, mesmo sem nada para mostrar ainda: ao abrir, ela diz que não há respostas
+  const podeRecolher = true;
 
   const status =
     estado === 'atual' ? 'Você está aqui'
@@ -130,6 +131,8 @@ function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, i
               ))}
             </ul>
           )}
+
+          {total === 0 && faltam.length === 0 && <p className={styles.faltamNota}>Ainda não há respostas aqui.</p>}
 
           {faltam.length > 0 && (
             <div className={styles.faltam}>

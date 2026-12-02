@@ -3,8 +3,11 @@ import { Building2, Download, FileUp, UserRound, Users, X } from 'lucide-react';
 import { Button, Checkbox, Dialog, Dropdown, Feedback, Input } from '../../index';
 import { casadoEmComunhaoUniversal, conjugeComAlgo, conjugeObrigatorioPara, precisaAnuente, validarConjuge } from '../fluxo/anuencia';
 import { GrupoOpcoes, OpcaoCard } from '../fluxo/OpcaoCard';
+import { SaibaMais } from '../fluxo/SaibaMais';
+import { useVersaoDoFluxo } from '../fluxo/versao';
 import { CONJUGE_VAZIO, type DadosConjuge, type DadosLocador, type TipoLocador } from '../fluxo/respostas';
 import { lerArquivoPessoas, NOME_DO_ARQUIVO, salvarArquivoLocador } from './arquivoLocador';
+import { emailValido, formatarTelefone, telefoneValido } from '../fluxo/contato';
 import { buscarEnderecoPorCep, cnpjValido, cpfValido, formatarCep, formatarCnpj, formatarCpf, soDigitos } from './formatos';
 import styles from './PessoasEnvolvidas.module.css';
 
@@ -31,7 +34,7 @@ export const formatarCpfOuCnpj = (v: string): string => { const d = soDigitos(v)
 /** Regras de preenchimento. Só entram os campos que valem para o caso (pessoa ou empresa; regime só se casado/união estável). A imobiliária é sempre empresa. */
 export function validarParte(d: DadosLocador, papel: PapelParte): Erros {
   const e: Erros = {};
-  const falta = (c: Campo, msg: string) => { if (!d[c].trim()) e[c] = msg; };
+  const falta = (c: Campo, msg: string) => { if (!(d[c] ?? '').trim()) e[c] = msg; };
   const tipo = papel === 'imobiliaria' ? 'pessoa' : papel === 'fiador' ? 'pessoa' : d.tipo;
 
   // Responsável pela intermediação: um cadastro só, para corretor ou imobiliária. Com CNPJ, passa a pedir o representante legal.
@@ -52,6 +55,24 @@ export function validarParte(d: DadosLocador, papel: PapelParte): Erros {
     falta('profissao', 'Informe a profissão.');
     falta('estadoCivil', 'Escolha o estado civil.');
     if (PEDE_REGIME(d.estadoCivil)) falta('regimeBens', 'Escolha o regime de bens.');
+  }
+  // versão 2: o proprietário (pessoa) diz se é maior ou menor de 18 anos; menor assina com o representante legal
+  if (tipo === 'pessoa' && papel === 'locador' && d.idade !== undefined) {
+    if (!d.idade) e.idade = 'Escolha se o proprietário é maior ou menor de 18 anos.';
+    if (d.idade === 'menor') {
+      if (!(d.representanteQuem ?? '').trim()) e.representanteQuem = 'Escolha quem responde pelo proprietário.';
+      falta('representante', 'Informe o nome do representante legal.');
+      if (!d.representanteCpf.trim()) e.representanteCpf = 'Informe o CPF do representante legal.';
+      else if (!cpfValido(d.representanteCpf)) e.representanteCpf = 'Confira o CPF: ele parece estar incompleto ou errado.';
+      falta('representanteNacionalidade', 'Informe a nacionalidade do representante legal.');
+      falta('representanteProfissao', 'Informe a profissão do representante legal.');
+      falta('representanteEstadoCivil', 'Escolha o estado civil do representante legal.');
+    }
+  }
+  // versão 2: por onde chegam os avisos do contrato (do proprietário ou de quem está alugando)
+  if (tipo && (papel === 'locador' || papel === 'locatario') && d.email !== undefined) {
+    if (!d.email.trim()) e.email = 'Informe o e-mail.'; else if (!emailValido(d.email)) e.email = 'Confira o e-mail: ele parece estar incompleto ou errado.';
+    if (!(d.celular ?? '').trim()) e.celular = 'Informe o celular com DDD.'; else if (!telefoneValido(d.celular ?? '')) e.celular = 'Confira o celular: ele parece estar incompleto ou errado.';
   }
   if (tipo === 'empresa') {
     falta('nome', 'Informe o nome da empresa (razão social).');
@@ -157,6 +178,17 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
   const pessoa = tipo === 'pessoa';
   const empresa = tipo === 'empresa';
   const erros = validarParte(dados, papel);
+  // versão 2: o contexto liga a pergunta de idade do proprietário e traz os "Saiba mais" dos blocos deste formulário
+  const versao = useVersaoDoFluxo();
+  const perguntaIdade = !!versao?.perguntarIdade && papel === 'locador';
+  const pedeContato = !!versao?.pedirContato && (papel === 'locador' || papel === 'locatario');
+  const saibaMaisDaParte = versao?.saibaMaisDaParte;
+  const menor = perguntaIdade && pessoa && dados.idade === 'menor';
+  useEffect(() => {
+    const d = dadosRef.current;
+    const falta = { ...(perguntaIdade && d.idade === undefined ? { idade: '' as const } : {}), ...(pedeContato && d.email === undefined ? { email: '', celular: d.celular ?? '' } : {}) };
+    if (Object.keys(falta).length) onChange({ ...d, ...falta });
+  }, [perguntaIdade, pedeContato, dados.idade, dados.email]); // eslint-disable-line react-hooks/exhaustive-deps
   // o endereço fica sempre à vista: a pessoa vê desde o começo tudo o que vai ser pedido
   const mostrarEndereco = true;
   const primeiroNome = pessoa ? dados.nome.trim().split(/\s+/)[0] : '';
@@ -213,7 +245,7 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
     if (progressivo && !dados.tipo) setTimeout(() => nomeRef.current?.querySelector('input')?.focus(), 60);
   };
 
-  const temAlgo = (d: DadosLocador) => CAMPOS_DO_TIPO.some(c => d[c].trim() !== '') || d.cep.trim() !== '' || d.logradouro.trim() !== '';
+  const temAlgo = (d: DadosLocador) => CAMPOS_DO_TIPO.some(c => (d[c] ?? '').trim() !== '') || d.cep.trim() !== '' || d.logradouro.trim() !== '';
   const aplicar = (novos: DadosLocador[]) => {
     const novo = novos[0];
     const varias = novos.length > 1 && !!onImportarOutras;
@@ -259,6 +291,17 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
             <OpcaoCard name={`tipo-${papel}-${indice}`} value="empresa" checked={empresa} onChange={escolherTipo} icone={<Building2 />} titulo="Uma empresa" descricao={t.cartaoEmpresa} />
           </GrupoOpcoes>
           {erroDe('tipo') && <p className={styles.erroGrupo} role="alert">{erros.tipo}</p>}
+        </div>
+      )}
+
+      {perguntaIdade && pessoa && (
+        <div {...caixa('idade')} data-foco={foco ? `${foco}-idade` : undefined}>
+          <GrupoOpcoes legenda="Qual é a idade do proprietário?" colunas={2} curtas>
+            <OpcaoCard name={`idade-${papel}-${indice}`} value="maior" checked={dados.idade === 'maior'} onChange={() => { alterar('idade', 'maior'); tocar('idade'); }} icone={<UserRound />} titulo="Maior de 18 anos" descricao="Assina o contrato sozinho" />
+            <OpcaoCard name={`idade-${papel}-${indice}`} value="menor" checked={dados.idade === 'menor'} onChange={() => { alterar('idade', 'menor'); tocar('idade'); }} icone={<Users />} titulo="Menor de 18 anos" descricao="Assina com o representante legal: mãe, pai ou tutor(a)" />
+          </GrupoOpcoes>
+          {erroDe('idade') && <p className={styles.erroGrupo} role="alert">{erros.idade}</p>}
+          {saibaMaisDaParte?.idade && <SaibaMais {...saibaMaisDaParte.idade} />}
         </div>
       )}
 
@@ -318,6 +361,12 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
                       <p className={styles.notaConjuge}>Em comunhão universal de bens, o cônjuge também é {papel === 'locatario' ? 'quem está alugando' : 'proprietário'}. Ele entra como outra pessoa do contrato, com todos os dados.</p>
                     </div>
                   )}
+                  {/* prazo de 10 anos ou mais (já respondido nas perguntas do começo): avisa desde já por que o cônjuge será obrigatório */}
+                  {exigeAnuencia && !casado && !casadoEmComunhaoUniversal(dados) && (papel === 'locador' || papel === 'locatario') && (
+                    <div className={styles.cheio}>
+                      <p className={styles.notaConjuge}>Como o contrato tem prazo de 10 anos ou mais, quem é casado(a) precisa informar os dados do cônjuge. Ele assina como anuente, para autorizar o contrato.</p>
+                    </div>
+                  )}
                   {casado && !conjugeObrigatorio && (
                     <div className={styles.cheio}>
                       <p className={styles.notaConjuge}>Se o contrato tiver prazo igual ou superior a 10 anos, poderá ser necessário informar os dados do cônjuge para a autorização do contrato.</p>
@@ -349,7 +398,49 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
               )}
             </div>
           </section>
+
+          {menor && (
+            <section className={styles.secao} aria-label="Quem responde pelo proprietário">
+              <h2 className={styles.h2}>Quem responde por ele?</h2>
+              <div className={styles.grade}>
+                <div className={styles.cheio} {...caixa('representanteQuem')}>
+                  <Dropdown label="Representante legal" options={opcoes('Mãe', 'Pai', 'Tutor(a)')} value={dados.representanteQuem || undefined} onChange={v => { alterar('representanteQuem', v); tocar('representanteQuem'); }} error={erroDe('representanteQuem')} />
+                </div>
+                <div className={styles.cheio} {...caixa('representante')}>
+                  <Input label="Nome completo do representante legal" value={dados.representante} autoComplete="off" onChange={e => alterar('representante', e.target.value)} {...campoProps('representante')} />
+                </div>
+                <div {...caixa('representanteCpf')}>
+                  <Input label="CPF do representante legal" value={dados.representanteCpf} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" onChange={e => alterar('representanteCpf', formatarCpf(e.target.value))} {...campoProps('representanteCpf')} />
+                </div>
+                <div {...caixa('representanteNacionalidade')}>
+                  <Input label="Nacionalidade" value={dados.representanteNacionalidade ?? ''} autoComplete="off" onChange={e => alterar('representanteNacionalidade', e.target.value)} {...campoProps('representanteNacionalidade')} />
+                </div>
+                <div {...caixa('representanteProfissao')}>
+                  <Input label="Profissão" value={dados.representanteProfissao ?? ''} autoComplete="off" onChange={e => alterar('representanteProfissao', e.target.value)} {...campoProps('representanteProfissao')} />
+                </div>
+                <div {...caixa('representanteEstadoCivil')}>
+                  <Dropdown label="Estado civil" options={ESTADOS_CIVIS} value={dados.representanteEstadoCivil || undefined} onChange={v => { alterar('representanteEstadoCivil', v); tocar('representanteEstadoCivil'); }} error={erroDe('representanteEstadoCivil')} />
+                </div>
+              </div>
+              {saibaMaisDaParte?.representante && <SaibaMais {...saibaMaisDaParte.representante} />}
+            </section>
+          )}
         </>
+      )}
+
+      {/* versão 2: por onde chegam os avisos do contrato (com o proprietário menor de idade, são os do representante legal) */}
+      {pedeContato && tipo && (
+        <section className={styles.secao} aria-label="Contato" data-foco={foco ? `${foco}-contato` : undefined}>
+          <h2 className={styles.h2}>Por onde chegam os avisos?</h2>
+          <div className={styles.grade}>
+            <div {...caixa('email')}>
+              <Input label="E-mail" type="email" value={dados.email ?? ''} inputMode="email" autoComplete="email" placeholder="nome@email.com" helperText={menor ? 'Do representante legal. Os avisos do contrato chegam por aqui' : 'Os avisos do contrato chegam por aqui'} onChange={e => alterar('email', e.target.value)} {...campoProps('email')} />
+            </div>
+            <div {...caixa('celular')}>
+              <Input label="Celular (WhatsApp)" type="tel" value={dados.celular ?? ''} inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000" onChange={e => alterar('celular', formatarTelefone(e.target.value))} {...campoProps('celular')} />
+            </div>
+          </div>
+        </section>
       )}
 
       {/* o endereço e o salvar ficam à vista desde o início, mesmo antes de escolher pessoa ou empresa */}
@@ -379,6 +470,7 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
                 <Dropdown label="Estado" options={UFS} value={dados.uf || undefined} onChange={v => { alterar('uf', v); tocar('uf'); }} error={erroDe('uf')} />
               </div>
             </div>
+            {saibaMaisDaParte?.endereco && <SaibaMais {...saibaMaisDaParte.endereco} />}
           </section>
       )}
 

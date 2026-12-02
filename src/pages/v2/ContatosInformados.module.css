@@ -1,0 +1,9 @@
+/* Contatos já informados, logo abaixo dos canais de comunicação oficial. Só tokens. */
+.raiz { display: flex; flex-direction: column; gap: var(--spacing-xs); padding-top: var(--spacing-xs); }
+.titulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-label); color: var(--color-text-secondary); }
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.linha { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); padding-block: var(--spacing-sm); border-top: var(--border-width-thin) solid var(--color-border-subtle); }
+.texto { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
+.quem { margin: 0; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); font-weight: var(--font-weight-label); color: var(--color-text-primary); }
+.dado { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.linha > button { flex-shrink: 0; }

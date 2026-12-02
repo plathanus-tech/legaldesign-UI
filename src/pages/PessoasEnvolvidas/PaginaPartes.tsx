@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Plus, User, Users, X } from 'lucide-react';
-import { Button, Feedback } from '../../index';
+import { Button, Feedback, Input } from '../../index';
+import { formatarPercentual } from '../fluxo/perguntas';
 import { FluxoShell } from '../fluxo/FluxoShell';
+import { useVersaoDoFluxo } from '../fluxo/versao';
 import { irParaCampo, useFocoInicial } from '../fluxo/foco';
 import { casadoEmComunhaoUniversal, exigeAnuencia, PRAZO_ANUENCIA_MESES, qtdErrosConjuge } from '../fluxo/anuencia';
 import { useEdicaoDoResumo, SALVAR_E_VOLTAR } from '../fluxo/edicaoDoResumo';
@@ -127,11 +129,23 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
   const exige = prazoMeses !== undefined ? prazoMeses >= PRAZO_ANUENCIA_MESES : exigeAnuencia(sessao.contrato);
   // se a pessoa veio da página do prazo para completar o cônjuge, tem como voltar para lá
   const veioDoPrazo = useMemo(() => lerRetorno() !== null, []);
+  const versao = useVersaoDoFluxo();
   const doResumo = useEdicaoDoResumo(papel === 'locador' ? 'dono' : 'inquilino') && !!onVoltarAoResumo && !veioDoPrazo;
   // comunhão universal de bens: o cônjuge também é proprietário (ou inquilino) e entra como mais uma pessoa, com todos os dados.
   // Quando alguém escolhe esse regime e não há outra pessoa na mesma situação, o bloco do cônjuge já é aberto, com o que se sabe preenchido.
   const pessoasDaParte = [principal, ...(maisDeUm === true ? [segundo, ...outros] : [])];
   const universais = pessoasDaParte.filter(casadoEmComunhaoUniversal).length;
+  // plano Profissional (versão 2): se cada proprietário cobra a sua parte, a porcentagem de cada um é pedida e a soma precisa dar 100
+  const pedePercentuais = !!versao?.percentuaisDosProprietarios && papel === 'locador' && maisDeUm === true && compartilhado === false;
+  const numero = (v?: string) => Number((v ?? '').replace(',', '.'));
+  const soma = pessoasDaParte.reduce((n, d) => n + (Number.isFinite(numero(d.percentual)) ? numero(d.percentual) : 0), 0);
+  const somaCerta = Math.abs(soma - 100) < 0.001;
+  const percentuaisInvalidos = pedePercentuais && (pessoasDaParte.some(d => !(numero(d.percentual) > 0)) || !somaCerta);
+  const mudarPercentual = (i: number, v: string) => {
+    if (i === 0) setPrincipal(x => ({ ...x, percentual: v }));
+    else if (i === 1) setSegundo(x => ({ ...x, percentual: v }));
+    else setOutros(o => o.map((x, k) => (k === i - 2 ? { ...x, percentual: v } : x)));
+  };
   const faltaConjuge = universais === 1;
   const jaAdicionouConjuge = useRef(false);
   // o endereço do cônjuge acompanha o da primeira pessoa até alguém editar o endereço dele (aí cada um segue o seu)
@@ -161,6 +175,7 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
   };
   const qtdErros =
     (faltaConjuge ? 1 : 0) +
+    (percentuaisInvalidos ? 1 : 0) +
     Object.keys(validarParte(principal, papel)).length + qtdErrosConjuge(principal, exige) +
     (maisDeUm === true ? Object.keys(validarParte(segundo, papel)).length + qtdErrosConjuge(segundo, exige) + outros.reduce((n, d) => n + Object.keys(validarParte(d, papel)).length + qtdErrosConjuge(d, exige), 0) + (compartilhado === null ? 1 : 0) : 0);
 
@@ -288,10 +303,35 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
           </div>
         )}
 
+        {pedePercentuais && (
+          <div className={styles.pergunta} data-foco={`${t.foco.regra}-percentuais`} data-invalido={tentou && percentuaisInvalidos ? 'true' : undefined}>
+            <h2 className={styles.h2}>Quanto cada proprietário recebe?</h2>
+            <p className={styles.adicionarAjuda}>Informe a porcentagem de cada um. A soma precisa dar 100%</p>
+            <div className={`${styles.grade} ${styles.percentuais}`}>
+              {pessoasDaParte.map((d, i) => (
+                <Input
+                  key={i}
+                  label={d.nome.trim() ? `Porcentagem de ${d.nome.trim().split(' ')[0]}` : `Porcentagem do ${i + 1}º proprietário`}
+                  value={d.percentual ?? ''}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="Ex.: 50"
+                  error={tentou && !(numero(d.percentual) > 0) ? 'Informe a porcentagem.' : undefined}
+                  onChange={e => mudarPercentual(i, formatarPercentual(e.target.value))}
+                />
+              ))}
+            </div>
+            <p className={styles.adicionarAjuda} role="status">Soma: {String(Math.round(soma * 100) / 100).replace('.', ',')}%</p>
+            {tentou && !somaCerta && <p className={styles.erroGrupo} role="alert">A soma das porcentagens precisa dar 100%.</p>}
+          </div>
+        )}
+
         {/* "Vai alugar outros imóveis?" fica no fim, depois de adicionar outro proprietário: salva os dois (ou só um, à escolha) */}
         {papel === 'locador' && <SalvarDados papel={papel} dados={principal} demais={maisDeUm === true ? [segundo, ...outros] : []} />}
 
         <AvisoDeErros tentativa={tentativa} quantidade={qtdErros} />
+
+        {versao?.antesDasAcoes}
 
         <div className={styles.acoes}>
           <Button variant="ghost" onClick={() => { guardar(); onVoltar?.(); }}>Voltar</Button>

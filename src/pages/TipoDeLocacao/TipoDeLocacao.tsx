@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Building, Fence, House, Store } from 'lucide-react';
+import { ArrowRight, Building, CalendarDays, Fence, House } from 'lucide-react';
 import { Button } from '../../index';
 import { FluxoShell } from '../fluxo/FluxoShell';
+import { useVersaoDoFluxo } from '../fluxo/versao';
 import { AvisoDeErros, levarAoPrimeiroErro } from '../fluxo/AvisoDeErros';
 import { GrupoOpcoes, OpcaoCard } from '../fluxo/OpcaoCard';
 import { irParaCampo, useFocoInicial } from '../fluxo/foco';
@@ -15,21 +16,20 @@ export type { Imovel, Uso } from '../fluxo/respostas';
 interface Opcao<T extends string> { value: T; titulo: string; descricao: string; icone: ReactNode }
 
 export const USOS: Opcao<Uso>[] = [
-  { value: 'residencial', titulo: TITULO_USO.residencial, descricao: 'Para morar', icone: <House /> },
-  { value: 'comercial', titulo: TITULO_USO.comercial, descricao: 'Para um negócio', icone: <Store /> },
+  { value: 'residencial', titulo: TITULO_USO.residencial, descricao: 'Residencial', icone: <House /> },
+  { value: 'temporada', titulo: TITULO_USO.temporada, descricao: 'Até 90 dias', icone: <CalendarDays /> },
 ];
 
-/** As opções de imóvel dependem do uso. As de imóvel comercial ainda precisam ser confirmadas com o cliente. */
+/** As opções de imóvel dependem do uso. As de temporada ainda precisam ser confirmadas com o cliente (por enquanto, a temporada usa as mesmas opções da moradia). */
+const RESIDENCIAIS: Opcao<Imovel>[] = [
+  { value: 'casa-condominio', titulo: TITULO_IMOVEL['casa-condominio'], descricao: 'Casa localizada em condomínio, com áreas ou regras compartilhadas.', icone: <Fence /> },
+  { value: 'apartamento-condominio', titulo: TITULO_IMOVEL['apartamento-condominio'], descricao: 'Apartamento em edifício ou condomínio residencial.', icone: <Building /> },
+  { value: 'casa-fora', titulo: TITULO_IMOVEL['casa-fora'], descricao: 'Casa independente, sem condomínio compartilhado.', icone: <House /> },
+];
+
 export const IMOVEIS: Record<Uso, Opcao<Imovel>[]> = {
-  residencial: [
-    { value: 'casa-condominio', titulo: TITULO_IMOVEL['casa-condominio'], descricao: 'Casa localizada em condomínio, com áreas ou regras compartilhadas.', icone: <Fence /> },
-    { value: 'apartamento-condominio', titulo: TITULO_IMOVEL['apartamento-condominio'], descricao: 'Apartamento em edifício ou condomínio residencial.', icone: <Building /> },
-    { value: 'casa-fora', titulo: TITULO_IMOVEL['casa-fora'], descricao: 'Casa independente, sem condomínio compartilhado.', icone: <House /> },
-  ],
-  comercial: [
-    { value: 'condominio', titulo: TITULO_IMOVEL.condominio, descricao: 'Imóvel localizado em condomínio, com áreas ou regras compartilhadas.', icone: <Building /> },
-    { value: 'fora-condominio', titulo: TITULO_IMOVEL['fora-condominio'], descricao: 'Imóvel independente, sem condomínio compartilhado.', icone: <Store /> },
-  ],
+  residencial: RESIDENCIAIS,
+  temporada: RESIDENCIAIS,
 };
 
 export interface TipoDeLocacaoProps {
@@ -49,6 +49,8 @@ export interface TipoDeLocacaoProps {
   onSeguinte?: (escolhas: { uso: Uso; imovel: Imovel }) => void;
   /** Volta à revisão (quando a pessoa chegou pelo "Editar" dela). Com isso, "Seguinte" vira "Salvar e voltar ao resumo". */
   onVoltarAoResumo?: () => void;
+  /** Volta à página anterior. Só existe quando esta não é a primeira do preenchimento (na versão 2, Partes vem antes). Sem isso, não há botão "Voltar". */
+  onVoltar?: () => void;
 }
 
 /**
@@ -57,7 +59,8 @@ export interface TipoDeLocacaoProps {
  * índice do contrato. A segunda pergunta só aparece depois da primeira. Se a pessoa voltar aqui e mudar o uso depois
  * de ter preenchido as pessoas envolvidas, o índice marca essa seção para revisão.
  */
-export function TipoDeLocacao({ onVoltarAoResumo, inicial, locador, usoAoPreencherLocador, persistir = true, onSair, onIrParaSecao, onSeguinte }: TipoDeLocacaoProps) {
+export function TipoDeLocacao({ onVoltar, onVoltarAoResumo, inicial, locador, usoAoPreencherLocador, persistir = true, onSair, onIrParaSecao, onSeguinte }: TipoDeLocacaoProps) {
+  const versao = useVersaoDoFluxo();
   const doResumo = useEdicaoDoResumo('tipo-locacao') && !!onVoltarAoResumo;
   const sessao = useMemo(() => (persistir ? lerRespostas() : {}), [persistir]);
   const [uso, setUso] = useState<Uso | null>(inicial?.uso ?? sessao.uso ?? null);
@@ -119,7 +122,7 @@ export function TipoDeLocacao({ onVoltarAoResumo, inicial, locador, usoAoPreench
           <GrupoOpcoes
             legenda="Como é o imóvel?"
             ajuda="Condomínio é quando o imóvel faz parte de um conjunto, com regras e taxas em comum"
-            colunas={uso === 'residencial' ? 3 : 2}
+            colunas={3}
             erro={erroImovel ? 'Escolha como é o imóvel.' : undefined}
           >
             {IMOVEIS[uso].map(o => (
@@ -131,7 +134,10 @@ export function TipoDeLocacao({ onVoltarAoResumo, inicial, locador, usoAoPreench
 
         <AvisoDeErros tentativa={tentativa} quantidade={qtdErros} />
 
-        <div className={styles.acoes}>
+        {versao?.antesDasAcoes}
+
+        <div className={onVoltar ? `${styles.acoes} ${styles.acoesComVoltar}` : styles.acoes}>
+          {onVoltar && <Button variant="ghost" onClick={onVoltar}>Voltar</Button>}
           <Button
             iconRight={doResumo ? undefined : <ArrowRight size={20} />}
             onClick={() => {

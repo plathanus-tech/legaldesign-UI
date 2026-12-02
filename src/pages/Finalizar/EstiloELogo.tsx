@@ -20,6 +20,8 @@ export interface EstiloELogoProps {
   onSair?: () => void;
   onVoltar?: () => void;
   onSeguinte?: () => void;
+  /** Valor de cada estilo, quando muda conforme o plano escolhido (versão 2). Sem isso, usa o valor padrão de cada estilo. */
+  precos?: Partial<Record<EstiloId, string>>;
 }
 
 /** Texto provisório dos dois documentos. Trocar pelo conteúdo exato que o cliente enviar. */
@@ -46,7 +48,7 @@ const DOCUMENTOS_PROVISORIOS = {
  * depois do pagamento aparece como texto simples, junto da confirmação explícita (checkbox). Os Termos de uso e a Política de Privacidade
  * têm um único aceite (checkbox), separado da confirmação e perto do fim da tela; os dois documentos abrem em uma janela, com texto provisório.
  */
-export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, onSeguinte }: EstiloELogoProps) {
+export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, onSeguinte, precos }: EstiloELogoProps) {
   const sessao = useMemo(() => lerRespostas(), []);
   const [estilo, setEstilo] = useState<EstiloId | null>(inicial?.estilo ?? (sessao.contrato?.['fi-estilo'] as EstiloId | undefined) ?? null);
   const [corretor, setCorretor] = useState(inicial?.corretor ?? sessao.contrato?.['fi-corretor'] ?? (sessao.administracao === 'imobiliaria' ? (sessao.imobiliaria?.nome ?? '') : ''));
@@ -97,7 +99,7 @@ export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, o
                     <span className={estilos.estiloTexto}>
                       <span className={estilos.estiloTitulo}>{e.titulo}</span>
                       <span className={estilos.estiloDesc} id={`estilo-${e.valor}-desc`}>{e.descricao}</span>
-                      <span className={estilos.estiloPreco} id={`estilo-${e.valor}-preco`}>{e.preco}</span>
+                      <span className={estilos.estiloPreco} id={`estilo-${e.valor}-preco`}>{precos?.[e.valor] ?? e.preco}</span>
                     </span>
                   </label>
                   <button type="button" className={`${estilos.linkBotao} ${estilos.linkPrevia}`} onClick={() => setPrevia(e.valor)} aria-label={`Ver prévia do estilo ${e.titulo}`} aria-describedby={`estilo-${e.valor}-desc`}><Eye size={20} aria-hidden="true" />Ver prévia</button>

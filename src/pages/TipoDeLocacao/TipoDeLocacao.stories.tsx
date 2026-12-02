@@ -12,7 +12,7 @@ const meta: Meta<typeof TipoDeLocacao> = {
     docs: {
       description: {
         component:
-          'Primeira página do preenchimento: duas escolhas em cards (uso e como é o imóvel), com o resumo em árvore ao lado. Sem login. As opções de imóvel comercial e a opção Temporada ainda precisam ser confirmadas com o cliente.',
+          'Primeira página do preenchimento: duas escolhas em cards (uso e como é o imóvel), com o resumo em árvore ao lado. Sem login. As opções de imóvel de Temporada (hoje as mesmas de Moradia) ainda precisam ser confirmadas com o cliente.',
       },
     },
   },
@@ -32,15 +32,15 @@ export const Completo: Story = {
   args: { inicial: { uso: 'residencial', imovel: 'apartamento-condominio' } },
 };
 
-export const Comercial: Story = {
-  name: 'Comercial escolhido',
-  args: { inicial: { uso: 'comercial', imovel: 'condominio' } },
+export const Temporada: Story = {
+  name: 'Temporada escolhida',
+  args: { inicial: { uso: 'temporada', imovel: 'apartamento-condominio' } },
 };
 
-export const MudouParaComercial: Story = {
+export const MudouParaTemporada: Story = {
   name: 'Mudou o uso (índice pede revisão)',
   args: {
-    inicial: { uso: 'comercial', imovel: 'condominio' },
+    inicial: { uso: 'temporada', imovel: 'apartamento-condominio' },
     usoAoPreencherLocador: 'residencial',
     locador: {
       maisDeUm: false,

@@ -13,6 +13,7 @@
 @media (min-width: 640px) {
   .acoes { flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--spacing-md); }
   .acoes > button { width: auto; }
+  .acoesComVoltar { justify-content: space-between; }
   .dica { text-align: right; }
 }
 

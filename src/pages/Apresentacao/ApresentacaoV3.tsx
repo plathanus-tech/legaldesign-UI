@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, CreditCard, ShieldCheck, UserRoundX } from 'lucide-react';
 import { Accordion, AppHeader, Button, Dialog, Feedback, Tooltip } from '../../index';
 import ilustracaoLocacao from '../../assets/ilustracao-locacao.svg';
@@ -19,6 +19,10 @@ export interface ApresentacaoV3Props {
   atualizacao?: string | null;
   /** Força o aviso do navegador interno do Instagram. Sem valor, é detectado pelo user agent. */
   inAppBrowser?: boolean;
+  /** Outro conteúdo no lugar do modelo único (por exemplo, os dois planos da versão 2). Sem isso, mostra o card do contrato de locação. */
+  modelos?: ReactNode;
+  /** Texto do botão do alto. Padrão: "Começar a preencher". */
+  textoDoBotao?: string;
 }
 
 type Painel = 'como-funciona' | 'ajuda' | null;
@@ -30,7 +34,7 @@ const ICONES = { 'sem-cadastro': UserRoundX, pagamento: CreditCard, protegidos: 
  * à esquerda e a ilustração à direita, e o modelo logo abaixo), sem o fundo colorido do hero da v2: só um brilho verde bem suave por trás
  * da ilustração. A ilustração é a da v2 (o documento com os cartões de ícones) e o título leva o destaque em verde. Mesmo conteúdo das outras versões.
  */
-export function ApresentacaoV3({ onStart, atualizadoEm = ATUALIZADO_EM_PADRAO, atualizacao = null, inAppBrowser }: ApresentacaoV3Props) {
+export function ApresentacaoV3({ onStart, atualizadoEm = ATUALIZADO_EM_PADRAO, atualizacao = null, inAppBrowser, modelos, textoDoBotao = 'Começar a preencher' }: ApresentacaoV3Props) {
   const [painel, setPainel] = useState<Painel>(null);
   const [bannerFechado, setBannerFechado] = useState(false);
   const mostrarBanner = (inAppBrowser ?? detectInAppBrowser()) && !bannerFechado;
@@ -77,7 +81,7 @@ export function ApresentacaoV3({ onStart, atualizadoEm = ATUALIZADO_EM_PADRAO, a
                 </h1>
                 <p className={styles.lead}>Modelos desenvolvidos com conhecimento jurídico e organizados para facilitar o preenchimento e a compreensão.</p>
                 <div className={styles.acoes}>
-                  <Button iconRight={<ArrowRight size={20} />} onClick={iniciar}>Começar a preencher</Button>
+                  <Button iconRight={<ArrowRight size={20} />} onClick={iniciar}>{textoDoBotao}</Button>
                 </div>
               </div>
 
@@ -98,7 +102,7 @@ export function ApresentacaoV3({ onStart, atualizadoEm = ATUALIZADO_EM_PADRAO, a
           </header>
 
           <section aria-label="Modelos disponíveis" className={base.catalog}>
-            <div className={base.grid}>
+            {modelos ?? <div className={base.grid}>
               <ModelCard
                 nome="Contrato de locação de imóvel"
                 valores={ESTILOS.map(e => ({ rotulo: e.titulo, valor: e.preco }))}
@@ -111,7 +115,7 @@ export function ApresentacaoV3({ onStart, atualizadoEm = ATUALIZADO_EM_PADRAO, a
                 acao="Começar a preencher"
                 onAction={iniciar}
               />
-            </div>
+            </div>}
           </section>
         </div>
       </main>

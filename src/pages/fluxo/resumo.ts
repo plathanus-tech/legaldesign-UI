@@ -42,14 +42,14 @@ export interface ContextoResumo {
  */
 const EFEITO_USO: Record<Uso, string> = {
   residencial: 'O contrato segue as regras de locação para moradia.',
-  comercial: 'O contrato segue as regras de locação para negócio.',
+  temporada: 'O contrato segue as regras de locação por temporada, de até 90 dias.',
 };
 const EFEITO_IMOVEL: Record<Imovel, string> = {
   'casa-condominio': 'Entram no contrato as regras e as taxas do condomínio.',
   'apartamento-condominio': 'Entram no contrato as regras e as taxas do condomínio.',
   'casa-fora': 'Não entram regras de condomínio.',
-  condominio: 'Entram no contrato as regras e as taxas do condomínio.',
-  'fora-condominio': 'Não entram regras de condomínio.',
+  'em-condominio': 'Entram no contrato as regras e as taxas do condomínio.',
+  'sem-condominio': 'Não entram regras de condomínio.',
 };
 
 interface Rotulos { um: string; dois: string; regra: string }
@@ -58,10 +58,21 @@ function itensDaParte(p: ParteResp | undefined, ids: Rotulos, nomes: Rotulos, re
   const out: ResumoItem[] = [];
   if (!p) return out;
   if (p.principal.nome.trim()) out.push({ id: ids.um, rotulo: nomes.um, valor: p.principal.nome.trim() });
+  // versão 2: proprietário menor de 18 anos assina com o representante legal (mãe, pai ou tutor)
+  if (p.principal.idade === 'menor') {
+    out.push({ id: `${ids.um}-idade`, rotulo: 'Idade do proprietário', valor: 'Menor de 18 anos', efeito: 'Assina com o representante legal.' });
+    const quem = p.principal.representanteQuem?.trim();
+    out.push({ id: `${ids.um}-representante`, rotulo: quem ? `Representante legal (${quem})` : 'Representante legal', valor: p.principal.representante.trim() || 'A preencher' });
+  }
   if (p.maisDeUm === true) {
     out.push({ id: ids.dois, rotulo: nomes.dois, valor: p.segundo.nome.trim() || 'A preencher' });
     (p.outros ?? []).forEach((d, i) => out.push({ id: `${ids.um}${i + 3}`, rotulo: nomes.dois.replace(/^2º/, `${i + 3}º`), valor: d.nome.trim() || 'A preencher' }));
-    if (p.compartilhado !== null) out.push({ id: ids.regra, rotulo: nomes.regra, valor: p.compartilhado ? regras.sim : regras.nao });
+    if (p.compartilhado !== null) {
+      // plano Profissional (versão 2): cada um cobra a sua parte e a porcentagem de cada um aparece junto
+      const todos = [p.principal, p.segundo, ...(p.outros ?? [])];
+      const partes = !p.compartilhado && todos.every(d => (d.percentual ?? '').trim() !== '') ? ` (${todos.map(d => `${d.nome.trim().split(' ')[0] || 'A preencher'} ${d.percentual}%`).join(', ')})` : '';
+      out.push({ id: ids.regra, rotulo: nomes.regra, valor: (p.compartilhado ? regras.sim : regras.nao) + partes });
+    }
   }
   return out;
 }
@@ -230,6 +241,7 @@ export function fraseDoItem(item: ResumoItem): string {
   const { id = '', rotulo, valor, efeito } = item;
   const fim = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
   if (id.endsWith('-conjuge')) return `${rotulo}: ${valor}.`;
+  if (id === 'va-prazo' && /^sem prazo/i.test(valor)) return 'O contrato não tem prazo definido.';
   const frases: Record<string, string> = {
     dono: `Proprietário (locador): ${valor}.`,
     dono2: `Segundo proprietário (locador): ${valor}.`,

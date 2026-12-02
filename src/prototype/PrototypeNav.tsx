@@ -3,12 +3,20 @@ import {
   ChevronLeft, ChevronRight, ExternalLink, GitBranch, MessageSquareCode, Monitor, Route, Search, Smartphone, Tablet, X,
 } from 'lucide-react';
 import { cx } from '../utils/cx';
-import { journeys, type FlowNode, type ScreenNode } from './config';
+import { journeys, type FlowNode, type Journey, type ScreenNode } from './config';
+import { journeysV2 } from './configV2';
 import { notasDev } from './notas';
 import { marcadoresDaTela, mostrarNotasNoQuadro, notasDaTela } from './notasNoQuadro';
 import styles from './PrototypeNav.module.css';
 
 type Device = 'desktop' | 'tablet' | 'mobile';
+type Versao = 'v1' | 'v2';
+/** As versões do fluxo de preenchimento que o navegador mostra. A versão 1 é a original; a 2 agrupa as perguntas por Partes, Imóvel, Valores envolvidos e Últimos pontos. */
+const VERSOES: Array<{ id: Versao; label: string; journeys: Journey[] }> = [
+  { id: 'v1', label: 'Versão 1', journeys },
+  { id: 'v2', label: 'Versão 2', journeys: journeysV2 },
+];
+
 interface Entry { id: string; label: string; storyId?: string; trail: string; groups: string[] }
 
 const STORAGE_KEY = 'legal-design.protoNav.state.v1';
@@ -21,21 +29,21 @@ const DEVICES: Array<{ id: Device; label: string; icon: ReactNode }> = [
 ];
 
 /** Achata a config em uma lista de telas/variantes navegáveis. */
-function flatten(): Entry[] {
+function flatten(lista: Journey[]): Entry[] {
   const out: Entry[] = [];
   const addScreen = (s: ScreenNode, trail: string, groups: string[]) => {
     out.push({ id: s.id, label: s.label, storyId: s.storyId, trail, groups });
     s.variants?.forEach(v => out.push({ id: v.id, label: v.label, storyId: v.storyId, trail: `${trail} / ${s.label}`, groups: [...groups, `v:${s.id}`] }));
   };
-  journeys.forEach(j => j.items.forEach(n => {
+  lista.forEach(j => j.items.forEach(n => {
     if (isFlow(n)) n.screens.forEach(s => addScreen(s, `${j.label} / ${n.label}`, [j.id, n.id]));
     else addScreen(n, j.label, [j.id]);
   }));
   return out;
 }
 
-function load(): { open: string[]; collapsed: boolean; device: Device } {
-  const base = { open: [] as string[], collapsed: false, device: 'desktop' as Device };
+function load(): { open: string[]; collapsed: boolean; device: Device; versao: Versao } {
+  const base = { open: [] as string[], collapsed: false, device: 'desktop' as Device, versao: 'v1' as Versao };
   try { return { ...base, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }; }
   catch { return base; }
 }
@@ -49,13 +57,15 @@ const frameUrl = (storyId?: string) => (storyId ? `${import.meta.env.VITE_STORYB
  * Telas ainda não desenhadas aparecem como "Em breve".
  */
 export function PrototypeNav() {
-  const entries = useMemo(flatten, []);
   const saved = useMemo(load, []);
+  const [versao, setVersao] = useState<Versao>(VERSOES.some(x => x.id === saved.versao) ? saved.versao : 'v1');
+  const lista = (VERSOES.find(x => x.id === versao) ?? VERSOES[0]).journeys;
+  const entries = useMemo(() => flatten(lista), [lista]);
   const firstReady = entries.find(e => e.storyId);
   const [device, setDevice] = useState<Device>(saved.device);
   const [collapsed, setCollapsed] = useState(saved.collapsed);
   const [open, setOpen] = useState<string[]>(
-    saved.open.length ? saved.open : journeys.flatMap(j => [j.id, ...j.items.filter(isFlow).map(f => f.id)]),
+    saved.open.length ? saved.open : lista.flatMap(j => [j.id, ...j.items.filter(isFlow).map(f => f.id)]),
   );
   const [query, setQuery] = useState('');
   const [currentId, setCurrentId] = useState(firstReady?.id ?? '');
@@ -80,8 +90,19 @@ export function PrototypeNav() {
   useEffect(() => { if (!verNotas || !notasDestaTela.some(n => n.id === notaAberta)) setNotaAberta(null); }, [verNotas, notasDestaTela, notaAberta]);
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, collapsed, device })); } catch { /* sem storage */ }
-  }, [open, collapsed, device]);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, collapsed, device, versao })); } catch { /* sem storage */ }
+  }, [open, collapsed, device, versao]);
+
+  // trocar de versão abre o mapa dela e a primeira tela pronta; a versão 1 e a 2 não compartilham telas de preenchimento
+  const trocarVersao = (nova: Versao) => {
+    if (nova === versao) return;
+    const js = (VERSOES.find(x => x.id === nova) ?? VERSOES[0]).journeys;
+    const primeira = flatten(js).find(e => e.storyId);
+    setVersao(nova);
+    setOpen(js.flatMap(j => [j.id, ...j.items.filter(isFlow).map(f => f.id)]));
+    setCurrentId(primeira?.id ?? '');
+    setQuery('');
+  };
 
   // Uma tela do protótipo pode pedir para abrir outra (ex.: o botão da página inicial leva ao formulário).
   useEffect(() => {
@@ -166,6 +187,13 @@ export function PrototypeNav() {
             <span>Navegador de Protótipo</span>
           </div>
 
+          <label className={styles.versao}>
+            <span>Versão do fluxo</span>
+            <select value={versao} onChange={e => trocarVersao(e.target.value as Versao)}>
+              {VERSOES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
+            </select>
+          </label>
+
           <div className={styles.deviceSwitch} role="group" aria-label="Alternar dispositivo">
             {DEVICES.map(d => (
               <button
@@ -194,7 +222,7 @@ export function PrototypeNav() {
         </div>
 
         <nav className={styles.tree} aria-label="Telas do protótipo">
-          {journeys.map(j => group(j.id, j.label, <Route size={14} aria-hidden="true" />, j.items.map(n =>
+          {lista.map(j => group(j.id, j.label, <Route size={14} aria-hidden="true" />, j.items.map(n =>
             isFlow(n)
               ? group(n.id, n.label, <GitBranch size={14} aria-hidden="true" />, n.screens.map(screen), true)
               : screen(n)), false))}

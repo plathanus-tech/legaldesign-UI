@@ -47,3 +47,6 @@
 .lateralSub { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-tertiary); }
 
 /* Os steppers (etapas e páginas) estão em StepperFluxo.module.css */
+
+/* Nas divisões da versão 2, o título da tela é a pergunta geral da divisão (no cabeçalho); o título de cada página fica abaixo, menor que ela e maior que os títulos de seção e que as perguntas dos campos */
+.conteudoDeDivisao h1 { font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); }

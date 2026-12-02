@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Building, UserRound } from 'lucide-react';
 import { Button } from '../../index';
 import { FluxoShell } from '../fluxo/FluxoShell';
+import { useVersaoDoFluxo } from '../fluxo/versao';
 import { irParaCampo, useFocoInicial } from '../fluxo/foco';
 import { AvisoDeErros, levarAoPrimeiroErro } from '../fluxo/AvisoDeErros';
 import { GrupoOpcoes, OpcaoCard } from '../fluxo/OpcaoCard';
@@ -36,6 +37,7 @@ export interface AdministracaoDoAluguelProps {
  */
 export function AdministracaoDoAluguel({ onVoltarAoResumo, inicial, inicialImobiliaria, imovel, outras, mostrarErros = false, persistir = true, onSair, onVoltar, onIrParaSecao, onSeguinte }: AdministracaoDoAluguelProps) {
   const sessao = useMemo(() => (persistir ? lerRespostas() : {}), [persistir]);
+  const versao = useVersaoDoFluxo();
   const doResumo = useEdicaoDoResumo('administracao') && !!onVoltarAoResumo;
   const [administracao, setAdministracao] = useState<Administracao | null>(inicial ?? sessao.administracao ?? 'proprio'); // o proprietário já informou os dados: ele vem escolhido
   const [imobiliaria, setImobiliaria] = useState<DadosLocador>({ ...IMOBILIARIA_VAZIA, ...sessao.imobiliaria, ...inicialImobiliaria });
@@ -102,6 +104,8 @@ export function AdministracaoDoAluguel({ onVoltarAoResumo, inicial, inicialImobi
         {administracao === 'imobiliaria' && <FormParte papel="imobiliaria" dados={imobiliaria} onChange={setImobiliaria} tentou={tentou} foco="imobiliaria-dados" />}
 
         <AvisoDeErros tentativa={tentativa} quantidade={qtdErros} />
+
+        {versao?.antesDasAcoes}
 
         <div className={styles.acoes}>
           <Button variant="ghost" onClick={() => { guardar(); onVoltar?.(); }}>Voltar</Button>

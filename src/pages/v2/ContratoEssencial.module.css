@@ -1,0 +1,16 @@
+/* "Contrato essencial" no fim das páginas do plano Essencial (versão 2). Fechado: um título discreto e um texto clicável, sem caixa,
+   borda nem fundo. Aberto: o conteúdo numa superfície levemente contrastante. Só tokens. */
+.essencial { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
+.titulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-family: var(--font-body); font-weight: var(--font-weight-label); color: var(--color-text-secondary); }
+
+.conteudo { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.subtitulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.lista { margin: 0; padding-left: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-xs); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-primary); }
+/* a observação sobre não poder editar: texto pequeno, sem aparência de alerta */
+.nota { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+
+/* mudar para o Profissional: separado por um filete, com o botão secundário abaixo do texto */
+.mudar { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); padding-top: var(--spacing-sm); border-top: var(--border-width-thin) solid var(--color-border-subtle); }
+.mudarTexto { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
+.mudarTitulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-label); color: var(--color-text-primary); }
+.mudarAjuda { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }

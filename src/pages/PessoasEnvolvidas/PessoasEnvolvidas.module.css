@@ -72,3 +72,6 @@
 
 /* "(opcional)" ao lado de um título de seção, no mesmo tom dos campos opcionais */
 .opcionalTitulo { font: var(--text-body-s); font-weight: var(--font-weight-body); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-tertiary); }
+
+/* porcentagem de cada proprietário (plano Profissional): 12px a mais entre o texto de ajuda e os campos */
+.percentuais { margin-top: calc(var(--spacing-sm) + var(--spacing-xs)); }

@@ -1,0 +1,33 @@
+/* Cabeçalho de uma divisão do preenchimento (versão 2): pontos, nome, pergunta geral e mini stepper das páginas. Só tokens. */
+/* o espaço de cima separa o cabeçalho do progresso geral */
+.cabecalho { display: flex; flex-direction: column; gap: var(--spacing-sm); margin-top: var(--spacing-md); padding-bottom: var(--spacing-md); border-bottom: var(--border-width-thin) solid var(--color-border-subtle); }
+
+.divisao { display: flex; align-items: center; gap: var(--spacing-sm); margin: 0; }
+.pontos { display: inline-flex; align-items: center; gap: var(--spacing-xs); }
+.ponto { width: var(--spacing-sm); height: var(--spacing-sm); border: var(--border-width-thin) solid var(--color-border-muted); border-radius: var(--radius-full); box-sizing: border-box; }
+.pontoCheio { background: var(--color-action-primary); border-color: var(--color-action-primary); }
+.nome { font: var(--text-caption-m); font-weight: var(--font-weight-label); letter-spacing: var(--text-caption-m-tracking); text-transform: uppercase; color: var(--color-text-brand); }
+
+.pergunta { margin: 0; font: var(--text-heading-5); letter-spacing: var(--text-heading-5-tracking); color: var(--color-text-primary); text-wrap: balance; }
+@media (min-width: 768px) { .pergunta { font: var(--text-heading-5); letter-spacing: var(--text-heading-5-tracking); } }
+
+.contagem { margin: var(--spacing-sm) 0 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+
+.subetapas { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--spacing-md); }
+.subetapa { display: flex; align-items: flex-start; gap: var(--spacing-sm); min-width: 0; color: var(--color-text-tertiary); }
+.marca { flex-shrink: 0; width: var(--spacing-sm); height: var(--spacing-sm); margin-top: var(--spacing-xs); border: var(--border-width-thin) solid var(--color-border-muted); border-radius: var(--radius-full); box-sizing: border-box; }
+.subetapaTexto { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
+.subetapaNumero { font: var(--text-caption-s); letter-spacing: var(--text-caption-s-tracking); color: var(--color-text-tertiary); }
+.subetapaNome { font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.somenteLeitura { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.feita .marca { background: var(--color-brand-300); border-color: var(--color-brand-300); }
+.atual .marca { background: var(--color-action-primary); border-color: var(--color-action-primary); }
+.atual .subetapaNome { font-weight: var(--font-weight-heading); color: var(--color-text-primary); }
+
+/* celular: as etapas ficam em coluna, para os nomes não ficarem espremidos */
+@media (max-width: 639px) {
+  .subetapas { grid-auto-flow: row; gap: var(--spacing-sm); }
+  .subetapaTexto { flex-direction: row; align-items: baseline; gap: var(--spacing-sm); }
+  .marca { margin-top: var(--spacing-xs); }
+}

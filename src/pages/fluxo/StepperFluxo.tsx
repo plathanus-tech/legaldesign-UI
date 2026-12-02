@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { cx } from '../../utils/cx';
-import { ETAPAS_DO_FLUXO } from './etapas';
+import { CabecalhoDaDivisao } from './CabecalhoDaDivisao';
+import { usePosicaoNoFluxo, useVersaoDoFluxo } from './versao';
 import styles from './StepperFluxo.module.css';
 
 export interface StepperFluxoProps {
@@ -23,7 +24,9 @@ const TEXTO_DO_ESTADO: Record<Estado, string> = { feita: 'concluída', atual: 'a
  *    mais páginas simplesmente ganham mais trechos.
  * Os estados (concluída, atual, futura) usam as mesmas cores nos dois níveis. É só um indicador: não leva a lugar nenhum.
  */
-export function StepperFluxo({ etapa, pagina }: StepperFluxoProps) {
+export function StepperFluxo({ etapa: etapaDaTela, pagina: paginaDaTela }: StepperFluxoProps) {
+  const { etapas: ETAPAS_DO_FLUXO, etapa, pagina } = usePosicaoNoFluxo(etapaDaTela, paginaDaTela);
+  const cabecalho = useVersaoDoFluxo()?.cabecalho;
   const def = ETAPAS_DO_FLUXO[etapa];
   const paginas = def?.paginas ?? [];
   const mostrarPaginas = pagina !== undefined && paginas.length > 1 && pagina >= 1 && pagina <= paginas.length;
@@ -59,6 +62,8 @@ export function StepperFluxo({ etapa, pagina }: StepperFluxoProps) {
           </ol>
         </div>
       )}
+
+      {cabecalho && <CabecalhoDaDivisao {...cabecalho} />}
     </nav>
   );
 }

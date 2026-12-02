@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, PenLine, Share2, ShieldCheck } from 'lucide-react';
-import { iconeDaOpcao } from '../fluxo/iconeDaOpcao';
-import { Button, Dialog, Feedback, Textarea } from '../../index';
+import { ArrowRight, Share2 } from 'lucide-react';
+import { Button, Feedback } from '../../index';
 import { limparEdicaoDoResumo, lerEdicaoDoResumo } from '../fluxo/foco';
 import { AvisoFlutuante, type AvisoFlutuanteDados } from '../fluxo/AvisoFlutuante';
 import { FluxoShell } from '../fluxo/FluxoShell';
-import { GrupoOpcoes, OpcaoCard } from '../fluxo/OpcaoCard';
-import { chaveDoTexto, MAX_PERSONALIZADO, opcoesDoPonto, OUTRO, pontoPersonalizado, type PontoPadrao } from '../fluxo/perguntas';
+import { useVersaoDoFluxo } from '../fluxo/versao';
 import { dataFinal, diasTexto } from '../fluxo/dias';
 import { construirResumo, pendenciasDoContrato, type ContextoResumo } from '../fluxo/resumo';
 import { lerRespostas, limparRespostas, salvarRespostas, type Contrato, type Respostas } from '../fluxo/respostas';
 import type { ResumoGrupo } from '../fluxo/ResumoArvore';
 import { CompartilharModal } from './CompartilharModal';
+import { usePersonalizarPonto } from './PontoPadraoDialog';
 import { PainelContrato } from './PainelContrato';
 import styles from './ResumoContrato.module.css';
 
@@ -31,6 +30,10 @@ export interface ResumoContratoProps {
   onSeguinte?: () => void;
   /** Só quando a pessoa chega pelo link para voltar e editar: quantos dias o resumo ainda fica guardado. Com 2 dias ou menos, vira um aviso (warning); 0 é o último dia. */
   diasRestantes?: number;
+  /** Outro jeito de agrupar o que vai no contrato (a versão 2 do fluxo agrupa por Partes, Imóvel, Valores e Últimos pontos). Sem isso, usa o agrupamento da versão 1. */
+  agrupar?: (ctx: ContextoResumo) => ResumoGrupo[];
+  /** Permite personalizar os pontos de cláusulas padrão. Padrão: sim. Sem isso (plano Essencial da versão 2), elas só aparecem para conferir. */
+  personalizar?: boolean;
 }
 
 /**
@@ -40,7 +43,8 @@ export interface ResumoContratoProps {
  * o ícone de personalizar (dica "Personalizar"). O resumo pode ser compartilhado para outra pessoa conferir. Esta tela só é alcançada com os obrigatórios preenchidos; se algo faltar mesmo assim (por exemplo, por um link
  * antigo), aparece em destaque, com atalho para preencher, e impede de seguir.
  */
-export function ResumoContrato({ respostas, onSair, onVoltar, onIrParaSecao, compartilharAberto = false, editadoAgora, onSeguinte, diasRestantes }: ResumoContratoProps) {
+export function ResumoContrato({ respostas, onSair, onVoltar, onIrParaSecao, compartilharAberto = false, editadoAgora, onSeguinte, diasRestantes, agrupar = construirResumo, personalizar = true }: ResumoContratoProps) {
+  const versao = useVersaoDoFluxo();
   // chegou de uma página que foi editar a partir daqui ("Salvar e voltar ao resumo")? Então mantém o que foi editado e leva o foco ao item
   const veioDeEdicao = useMemo(() => lerEdicaoDoResumo(), []);
   const itemEditado = editadoAgora ?? veioDeEdicao;
@@ -53,33 +57,13 @@ export function ResumoContrato({ respostas, onSair, onVoltar, onIrParaSecao, com
 
   // textos personalizados dos pontos de cláusulas padrão ficam junto das demais respostas
   const [contrato, setContrato] = useState<Contrato>(r.contrato ?? {});
-  const [editando, setEditando] = useState<PontoPadrao | null>(null);
   const [compartilhando, setCompartilhando] = useState(compartilharAberto);
-  const [escolha, setEscolha] = useState('padrao');
-  const [texto, setTexto] = useState('');
-  const abrirEdicao = (ponto: PontoPadrao) => {
-    setEditando(ponto);
-    setEscolha(pontoPersonalizado(ponto, contrato) ? (contrato[ponto.id] ?? 'padrao') : 'padrao');
-    setTexto(contrato[chaveDoTexto(ponto.id)] ?? '');
-  };
-  // "Padrão" apaga a escolha; uma alternativa guarda o código dela; "Outro" guarda o texto digitado
-  const guardarPonto = () => {
-    if (!editando) return;
-    const novo = { ...contrato };
-    delete novo[editando.id];
-    delete novo[chaveDoTexto(editando.id)];
-    if (escolha === OUTRO) { novo[editando.id] = OUTRO; novo[chaveDoTexto(editando.id)] = texto.trim(); }
-    else if (escolha !== 'padrao') novo[editando.id] = escolha;
-    setContrato(novo);
-    salvarRespostas({ contrato: novo });
-    setEditando(null);
-  };
-
+  const { abrir: abrirEdicao, janela: janelaDoPonto } = usePersonalizarPonto(contrato, setContrato);
   const ctx: ContextoResumo = {
     uso: r.uso, imovel: r.imovel, locador: r.locador, locatario: r.locatario, administracao: r.administracao,
     imobiliaria: r.imobiliaria, usoAoPreencherLocador: r.usoAoPreencherLocador, contrato,
   };
-  const grupos: ResumoGrupo[] = construirResumo(ctx);
+  const grupos: ResumoGrupo[] = agrupar(ctx);
   const pendencias = pendenciasDoContrato(ctx);
 
   // Com algo faltando, "seguir" não avança: mostra o aviso em vermelho e leva ao primeiro item para completar
@@ -126,7 +110,9 @@ export function ResumoContrato({ respostas, onSair, onVoltar, onIrParaSecao, com
           <Feedback type={tentou ? 'error' : 'warning'} title={pendencias.length === 1 ? 'Falta preencher uma página' : `Faltam informações em ${pendencias.length} páginas`} message={tentou ? 'Complete o que está marcado abaixo com “Preencher” ou “Completar” para seguir.' : 'Complete o que falta, abaixo, para seguir para a próxima etapa.'} />
         )}
 
-        <PainelContrato grupos={grupos} pendencias={pendencias} contrato={contrato} imovel={r.imovel} onEditar={onIrParaSecao} onPersonalizar={abrirEdicao} painelRef={painel} levarAPendencia={levar} focoEm={itemEditado ?? undefined} />
+        <PainelContrato grupos={grupos} pendencias={pendencias} contrato={contrato} imovel={r.imovel} onEditar={onIrParaSecao} onPersonalizar={personalizar ? abrirEdicao : undefined} padraoSomenteLeitura={!personalizar} painelRef={painel} levarAPendencia={levar} focoEm={itemEditado ?? undefined} />
+
+        {versao?.antesDasAcoes}
 
         <div className={styles.acoes}>
           <Button variant="ghost" onClick={onVoltar}>Voltar</Button>
@@ -140,44 +126,7 @@ export function ResumoContrato({ respostas, onSair, onVoltar, onIrParaSecao, com
       {/* compartilhar o resumo: modal aberto pelo botão "Compartilhar resumo"; os links valem só pelo tempo que resta */}
       <CompartilharModal open={compartilhando} onClose={() => setCompartilhando(false)} diasRestantes={diasRestantes} />
 
-      <Dialog
-        open={editando !== null}
-        onClose={() => setEditando(null)}
-        title={editando ? editando.titulo : ''}
-        subtitle="Escolha como este ponto deve ficar no contrato."
-        size="lg"
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setEditando(null)}>Cancelar</Button>
-            <Button disabled={escolha === OUTRO && texto.trim() === ''} onClick={guardarPonto}>Salvar</Button>
-          </>
-        }
-      >
-        {editando && (
-          <div className={styles.opcoesPonto}>
-            <GrupoOpcoes legenda="Como deve ficar?" colunas={2}>
-              <OpcaoCard name="ponto" value="padrao" checked={escolha === 'padrao'} onChange={setEscolha} icone={<ShieldCheck />} titulo="Cláusula padrão" descricao={editando.padrao} />
-              {opcoesDoPonto(editando, contrato).map(o => (
-                <OpcaoCard key={o.valor} name="ponto" value={o.valor} checked={escolha === o.valor} onChange={setEscolha} icone={iconeDaOpcao(o.titulo)} titulo={o.titulo} descricao={o.frase} />
-              ))}
-              <OpcaoCard name="ponto" value={OUTRO} checked={escolha === OUTRO} onChange={setEscolha} icone={<PenLine />} titulo="Outro" descricao="Escrever do meu jeito, só se nenhuma opção servir" />
-            </GrupoOpcoes>
-            {escolha === OUTRO && (
-              <>
-                <Feedback type="warning" title="Este texto entra no contrato como você escrever" message="O sistema não corrige nem reescreve o que você digitar. Confira a redação e use frases claras." />
-                <Textarea
-                  label="Escreva como deve ficar"
-                  value={texto}
-                  maxLength={MAX_PERSONALIZADO}
-                  rows={5}
-                  helperText={`${texto.length} de ${MAX_PERSONALIZADO} caracteres. O limite evita mudar demais o modelo do contrato`}
-                  onChange={e => setTexto(e.target.value)}
-                />
-              </>
-            )}
-          </div>
-        )}
-      </Dialog>
+      {janelaDoPonto}
     </FluxoShell>
   );
 }

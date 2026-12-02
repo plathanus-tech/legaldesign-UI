@@ -1,0 +1,25 @@
+/* "Antes de começar: 3 perguntas rápidas" (versão 2). Só tokens. */
+.pagina { display: flex; flex-direction: column; gap: var(--spacing-xl); max-width: 48rem; margin-inline: auto; width: 100%; }
+
+.intro { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.eyebrow { margin: 0; font: var(--text-caption-m); font-weight: var(--font-weight-label); letter-spacing: var(--text-caption-m-tracking); text-transform: uppercase; color: var(--color-text-brand); }
+.h1 { margin: 0; font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); color: var(--color-text-primary); text-wrap: balance; }
+@media (min-width: 768px) { .h1 { font: var(--text-heading-5); letter-spacing: var(--text-heading-5-tracking); } }
+.lead { margin: 0; max-width: 36rem; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
+
+/* cada pergunta: ao abrir a seguinte no celular, a tela rola até ela e deixa um respiro em cima */
+.pergunta { display: flex; flex-direction: column; gap: var(--spacing-sm); scroll-margin-top: var(--spacing-3xl); }
+.legenda { margin: 0; font: var(--text-subtitle-l); letter-spacing: var(--text-subtitle-l-tracking); color: var(--color-text-primary); }
+
+.prazo { display: flex; flex-direction: column; gap: var(--spacing-md); max-width: 24rem; }
+.campo { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+/* igual aos textos de ajuda dos campos, com o ícone de informação */
+.ajuda { margin: 0; display: flex; align-items: flex-start; gap: var(--spacing-xs); font-size: var(--font-size-sm); line-height: var(--line-height-snug); color: var(--color-text-secondary); }
+.ajuda svg { flex-shrink: 0; margin-top: var(--spacing-2xs); color: var(--color-status-info-fg); }
+
+.acoes { display: flex; flex-direction: column-reverse; gap: var(--spacing-sm); padding-top: var(--spacing-md); border-top: var(--border-width-thin) solid var(--color-border-subtle); }
+.acoes > button { width: 100%; }
+@media (min-width: 640px) {
+  .acoes { flex-direction: row; align-items: center; justify-content: space-between; }
+  .acoes > button { width: auto; }
+}

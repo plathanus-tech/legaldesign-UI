@@ -1,9 +1,10 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useContext, useState } from 'react';
 import { Eye, X } from 'lucide-react';
 import { AppHeader, Button, Dialog } from '../../index';
 import { cx } from '../../utils/cx';
 import { ResumoArvore, type ResumoGrupo } from './ResumoArvore';
 import { StepperFluxo } from './StepperFluxo';
+import { VersaoDoFluxoContext } from './versao';
 import styles from './FluxoShell.module.css';
 
 
@@ -34,7 +35,9 @@ export interface FluxoShellProps {
  * botão "Ver resumo", onde também dá para ir direto a uma seção. O progresso (etapas e páginas) fica fora da árvore,
  * sempre visível. Sem login.
  */
-export function FluxoShell({ modelo, etapa, pagina, resumo, onSair, onIrParaSecao, avisarAoSair = true, resumoLateral = true, children }: FluxoShellProps) {
+export function FluxoShell({ modelo, etapa, pagina, resumo: resumoDaTela, onSair, onIrParaSecao, avisarAoSair = true, resumoLateral = true, children }: FluxoShellProps) {
+  const versao = useContext(VersaoDoFluxoContext);
+  const resumo = versao?.agruparResumo ? versao.agruparResumo(resumoDaTela, versao.etapaDoResumo ?? versao.cabecalho?.indice ?? versao.posicao?.etapa) : resumoDaTela;
   const [resumoAberto, setResumoAberto] = useState(false);
   const preenchidas = resumo.reduce((n, g) => n + g.itens.length, 0);
   const [saidaAberta, setSaidaAberta] = useState(false);
@@ -54,7 +57,7 @@ export function FluxoShell({ modelo, etapa, pagina, resumo, onSair, onIrParaSeca
           logo={
             <>
               <Button variant="ghost" iconOnly iconLeft={<X size={24} />} aria-label="Sair do preenchimento" onClick={tentarSair} />
-              <span className={styles.modelo}>{modelo}</span>
+              <span className={styles.modelo}>{versao?.modelo ?? modelo}</span>
             </>
           }
           actions={
@@ -72,7 +75,7 @@ export function FluxoShell({ modelo, etapa, pagina, resumo, onSair, onIrParaSeca
           <div className={styles.container}>
             <StepperFluxo etapa={etapa} pagina={pagina?.atual} />
 
-            <div className={styles.conteudo}>{children}</div>
+            <div className={cx(styles.conteudo, versao?.cabecalho && styles.conteudoDeDivisao)}>{children}</div>
           </div>
         </main>
 

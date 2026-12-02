@@ -52,8 +52,8 @@ export const journeys: Journey[] = [
             variants: [
               { id: 'tela-1-1-uso', label: 'Uso escolhido (residencial)', storyId: 'telas-1-1-tipo-de-locação-e-de-imóvel--uso-escolhido' },
               { id: 'tela-1-1-completo', label: 'Tudo escolhido (apartamento em condomínio)', storyId: 'telas-1-1-tipo-de-locação-e-de-imóvel--completo' },
-              { id: 'tela-1-1-comercial', label: 'Comercial escolhido', storyId: 'telas-1-1-tipo-de-locação-e-de-imóvel--comercial' },
-              { id: 'tela-1-1-mudou', label: 'Mudou o uso (índice pede revisão)', storyId: 'telas-1-1-tipo-de-locação-e-de-imóvel--mudou-para-comercial' },
+              { id: 'tela-1-1-temporada', label: 'Temporada escolhida', storyId: 'telas-1-1-tipo-de-locação-e-de-imóvel--temporada' },
+              { id: 'tela-1-1-mudou', label: 'Mudou o uso (índice pede revisão)', storyId: 'telas-1-1-tipo-de-locação-e-de-imóvel--mudou-para-temporada' },
             ],
           },
           {

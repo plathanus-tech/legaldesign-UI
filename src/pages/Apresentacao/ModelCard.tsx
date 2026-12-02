@@ -6,6 +6,12 @@ import styles from './ModelCard.module.css';
 export interface ModelCardProps {
   /** Nome do modelo: é o elemento principal do card (um nível abaixo do título da página). */
   nome: string;
+  /** Linha pequena acima do nome (por exemplo, o tipo de contrato e o número do plano). */
+  eyebrow?: string;
+  /** Frase curta logo abaixo do nome, antes da descrição (por exemplo, "Simples, rápido e seguro."). */
+  chamada?: string;
+  /** Nível do título do nome. Padrão 2; use 3 quando o card estiver dentro de uma seção que já tem título 2. */
+  nivel?: 2 | 3;
   /** Breve descrição da finalidade do modelo. */
   descricao: string;
   /** Informações curtas e pequenas sobre o modelo (ex.: para quem é, o que se recebe). */
@@ -33,7 +39,7 @@ export interface ModelCardProps {
  * Largo, o texto fica à esquerda e a revisão e a ação à direita do texto; estreito, tudo empilha, então serve
  * também para vários modelos lado a lado.
  */
-export function ModelCard({ nome, descricao, detalhes, valores, atualizacao, fundamento, atualizadoEm, ilustracao, acao, onAction }: ModelCardProps) {
+export function ModelCard({ nome, eyebrow, chamada, nivel = 2, descricao, detalhes, valores, atualizacao, fundamento, atualizadoEm, ilustracao, acao, onAction }: ModelCardProps) {
   // O card inteiro leva à mesma ação (conveniência para o mouse e o toque). Quem usa teclado ou leitor de tela
   // usa o botão; por isso o clique no próprio botão não é contado duas vezes.
   const aoClicar = (e: MouseEvent<HTMLDivElement>) => {
@@ -47,8 +53,10 @@ export function ModelCard({ nome, descricao, detalhes, valores, atualizacao, fun
         <div className={styles.content}>
           <div className={styles.inner}>
             <div className={styles.main}>
-              <h2 className={styles.name}>{nome}</h2>
-              <p className={styles.desc}>{descricao}</p>
+              {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
+              {nivel === 3 ? <h3 className={styles.name}>{nome}</h3> : <h2 className={styles.name}>{nome}</h2>}
+              {chamada && <p className={styles.chamada}>{chamada}</p>}
+              <p className={chamada ? `${styles.desc} ${styles.descComChamada}` : styles.desc}>{descricao}</p>
               {atualizacao && <p className={styles.note}>{atualizacao}</p>}
               {detalhes && detalhes.length > 0 && (
                 <ul className={styles.details}>

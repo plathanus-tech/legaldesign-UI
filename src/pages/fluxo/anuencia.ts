@@ -13,7 +13,8 @@ import type { Contrato, DadosConjuge, DadosLocador, ParteResp } from './resposta
 export const PRAZO_ANUENCIA_MESES = 120;
 export const ESTADO_CIVIL_ANUENCIA = 'Casado(a)';
 
-export const prazoEmMeses = (c?: Contrato): number => Number((c?.['va-prazo'] ?? '').replace(/\D/g, '')) || 0;
+/** Temporada (prazo em dias) e contrato sem prazo definido nunca chegam a 10 anos. */
+export const prazoEmMeses = (c?: Contrato): number => (c?.['va-prazo-unidade'] === 'dias' || c?.['va-prazo-unidade'] === 'indeterminado' ? 0 : Number((c?.['va-prazo'] ?? '').replace(/\D/g, '')) || 0);
 export const exigeAnuencia = (c?: Contrato): boolean => prazoEmMeses(c) >= PRAZO_ANUENCIA_MESES;
 export const estaCasado = (d: DadosLocador): boolean => d.tipo === 'pessoa' && d.estadoCivil === ESTADO_CIVIL_ANUENCIA;
 

@@ -4,7 +4,7 @@ import { IconeGrupo } from '../fluxo/IconeGrupo';
 import { focarSeTeclado } from '../fluxo/foco';
 import { Accordion, Badge, Button, Checkbox } from '../../index';
 import { cx } from '../../utils/cx';
-import { frasePonto, GRUPOS_PADRAO, OUTRO, pontoPersonalizado, pontosPadraoDoImovel, type PontoPadrao } from '../fluxo/perguntas';
+import { frasePonto, GRUPOS_PADRAO, OUTRO, type GrupoPadraoId, pontoPersonalizado, pontosPadraoDoImovel, type PontoPadrao } from '../fluxo/perguntas';
 import { frasesDoGrupo, paginaDoItem, type Pendencia, type PaginaId } from '../fluxo/resumo';
 import type { Contrato, Imovel } from '../fluxo/respostas';
 import type { ResumoGrupo } from '../fluxo/ResumoArvore';
@@ -61,6 +61,10 @@ export interface PainelContratoProps {
   selecao?: SelecaoDoPainel;
   /** Conteúdo logo abaixo das etiquetas de quem preencheu, dentro do card (ex.: o convite para selecionar informações). */
   abaixoDaLegenda?: React.ReactNode;
+  /** Quais assuntos de cláusulas padrão mostrar (o resumo de cada etapa da versão 2 mostra só os da etapa). Sem isso, mostra todos; vazio, não mostra o bloco. */
+  gruposPadrao?: GrupoPadraoId[];
+  /** As cláusulas padrão só aparecem para conferir (plano Essencial): o aviso diz que o texto delas não pode ser editado. */
+  padraoSomenteLeitura?: boolean;
   /** Só leitura: um botão em cada informação para comentar só aquele ponto (sem entrar no modo de seleção). Some no modo de seleção. */
   onComentar?: (item: ItemSelecionavel) => void;
 }
@@ -72,10 +76,10 @@ export interface PainelContratoProps {
  */
 export function PainelContrato({
   grupos, pendencias = [], contrato, imovel, editavel = true, onEditar, onPersonalizar, quemPreencheu = 'Preenchido por você',
-  titulo = 'O que vai no seu contrato', subtitulo = 'Resumo das respostas e do que o sistema sugere. O texto completo das cláusulas só aparece no documento final.', painelRef, levarAPendencia = 0, focoEm, selecao, abaixoDaLegenda, onComentar,
+  titulo = 'O que vai no seu contrato', subtitulo = 'Resumo das respostas e do que o sistema sugere. O texto completo das cláusulas só aparece no documento final.', painelRef, levarAPendencia = 0, focoEm, selecao, abaixoDaLegenda, onComentar, gruposPadrao, padraoSomenteLeitura = false,
 }: PainelContratoProps) {
   const interno = useRef<HTMLDivElement>(null);
-  const pontosDoImovel = pontosPadraoDoImovel(imovel, contrato);
+  const pontosDoImovel = pontosPadraoDoImovel(imovel, contrato).filter(p => !gruposPadrao || gruposPadrao.includes(p.grupo));
   const personalizados = pontosDoImovel.filter(p => pontoPersonalizado(p, contrato)).length;
 
   const visiveis = grupos.filter(g => editavel || g.itens.length > 0);
@@ -152,11 +156,13 @@ export function PainelContrato({
   const padrao = (
     <>
       <p className={styles.aviso}>
-        {editavel
+        {padraoSomenteLeitura
+          ? 'O contrato já inclui cláusulas padrão para alguns assuntos, sem precisar de perguntas adicionais. Neste tipo de contrato, o texto delas não pode ser editado.'
+          : editavel
           ? 'O contrato já inclui cláusulas padrão para alguns assuntos, sem precisar de perguntas adicionais. Confira como ficaram e personalize se necessário.'
           : 'Estes assuntos não foram perguntados: o contrato já traz as cláusulas padrão.'}
       </p>
-      {GRUPOS_PADRAO.map(sub => {
+      {GRUPOS_PADRAO.filter(sub => !gruposPadrao || gruposPadrao.includes(sub.id)).map(sub => {
         const pontos = pontosDoImovel.filter(p => p.grupo === sub.id);
         if (pontos.length === 0) return null;
         return (
@@ -223,14 +229,14 @@ export function PainelContrato({
         content: lista(g),
       };
     }),
-    {
+    ...(gruposPadrao && gruposPadrao.length === 0 ? [] : [{
       title: 'Cláusulas padrão',
       icon: <IconeGrupo id="padrao" />,
       tightContent: true,
       collapsedMeta: marcadasEm('padrao') ? <Badge status="brand">{marcadasEm('padrao')}</Badge> : personalizados > 0 ? <Badge status="brand">{personalizados === 1 ? '1 personalizado' : `${personalizados} personalizados`}</Badge> : undefined,
       meta: `${pontosDoImovel.length} pontos`,
       content: padrao,
-    },
+    }]),
   ];
 
   return (
