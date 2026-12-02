@@ -13,4 +13,4 @@
 .painelAberto { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
 .painelInterno { overflow: hidden; min-height: 0; }
 .conteudo { padding-top: var(--spacing-xs); }
-.superficie { margin-top: var(--spacing-xs); padding: var(--spacing-md); background: var(--color-bg-subtle); border-radius: var(--radius-sm); }
+.superficie { margin-top: var(--spacing-xs); padding: var(--spacing-md); background: color-mix(in oklab, var(--color-bg-subtle), var(--color-border-default) 8%); border-radius: var(--radius-sm); }

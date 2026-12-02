@@ -27,17 +27,21 @@ export function CabecalhoDaDivisao({ nome, pergunta, divisoes, indice, subetapas
   return (
     <section className={styles.cabecalho} aria-label={`Divisão ${indice + 1} de ${divisoes}: ${nome}`}>
       <p className={styles.divisao}>
-        <span className={styles.pontos} aria-hidden="true">
-          {Array.from({ length: divisoes }, (_, i) => <span key={i} className={cx(styles.ponto, i <= indice && styles.pontoCheio)} />)}
-        </span>
+        {/* divisão de uma página só: sem os pontos, só o nome */}
+        {subetapas.length > 0 && (
+          <span className={styles.pontos} aria-hidden="true">
+            {Array.from({ length: divisoes }, (_, i) => <span key={i} className={cx(styles.ponto, i <= indice && styles.pontoCheio)} />)}
+          </span>
+        )}
         <span className={styles.nome}>{nome}</span>
       </p>
 
       {/* a pergunta geral é o título da tela; o título de cada página fica abaixo dela, menor */}
       <p className={styles.pergunta} role="heading" aria-level={1}>{pergunta}</p>
 
-      <p className={styles.contagem}>Etapa {atual + 1} de {subetapas.length}</p>
-      <ol className={styles.subetapas} aria-label={`Etapas de ${nome}`}>
+      {/* divisão de uma página só: sem a contagem e sem as etapas */}
+      {subetapas.length > 0 && <p className={styles.contagem}>Etapa {atual + 1} de {subetapas.length}</p>}
+      {subetapas.length > 0 && <ol className={styles.subetapas} aria-label={`Etapas de ${nome}`}>
         {subetapas.map((s, i) => {
           const estado = estadoDe(i, atual);
           return (
@@ -50,7 +54,7 @@ export function CabecalhoDaDivisao({ nome, pergunta, divisoes, indice, subetapas
             </li>
           );
         })}
-      </ol>
+      </ol>}
     </section>
   );
 }

@@ -1,16 +1,31 @@
-/* "Contrato essencial" no fim das páginas do plano Essencial (versão 2). Fechado: um título discreto e um texto clicável, sem caixa,
-   borda nem fundo. Aberto: o conteúdo numa superfície levemente contrastante. Só tokens. */
-.essencial { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
-.titulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-family: var(--font-body); font-weight: var(--font-weight-label); color: var(--color-text-secondary); }
+/* "Contrato essencial" no fim das páginas do plano Essencial (versão 2): um accordion com fundo bem claro da cor de informação,
+   sem sombra e sem borda forte. Só tokens. */
+.essencial { display: flex; flex-direction: column; padding-inline: var(--spacing-lg); background: var(--color-status-info-bg); border: var(--border-width-thin) solid color-mix(in oklab, var(--color-status-info-bg), var(--color-status-info-fg) 18%); border-radius: var(--radius-sm); }
+.titulo { margin: 0; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); font-family: var(--font-body); font-weight: var(--font-weight-heading); }
+.cabecalho { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
+.nome { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-status-info-fg); }
+.nome svg { flex-shrink: 0; }
+.gatilho { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); width: 100%; margin: 0; padding: var(--spacing-md) 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; letter-spacing: inherit; color: inherit; }
+.gatilho:focus-visible { outline: var(--border-width-medium) solid var(--color-border-focus); outline-offset: var(--spacing-2xs); border-radius: var(--radius-sm); }
+.seta { flex-shrink: 0; color: var(--color-text-secondary); transition: transform var(--transition-normal); }
+.setaAberta { transform: rotate(180deg); }
 
-.conteudo { display: flex; flex-direction: column; gap: var(--spacing-sm); }
-.subtitulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
-.lista { margin: 0; padding-left: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-xs); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-primary); }
+/* abre e fecha deslizando a altura; fechado, o conteúdo fica fora do foco do teclado */
+.painel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--transition-normal), visibility 0s linear var(--transition-normal); }
+.painelAberto { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.painelInterno { overflow: hidden; min-height: 0; }
+
+.conteudo { display: flex; flex-direction: column; gap: var(--spacing-sm); padding-bottom: var(--spacing-lg); }
+.subtitulo { font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-body); color: var(--color-text-secondary); }
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-xs); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-primary); }
 /* a observação sobre não poder editar: texto pequeno, sem aparência de alerta */
-.nota { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.nota { margin: 0; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
 
 /* mudar para o Profissional: separado por um filete, com o botão secundário abaixo do texto */
-.mudar { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); padding-top: var(--spacing-sm); border-top: var(--border-width-thin) solid var(--color-border-subtle); }
+.mudar { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); padding-top: var(--spacing-sm); border-top: var(--border-width-thin) solid color-mix(in oklab, var(--color-status-info-fg) 20%, transparent); }
 .mudarTexto { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
 .mudarTitulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-label); color: var(--color-text-primary); }
 .mudarAjuda { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.link { display: inline-flex; text-align: left; align-items: center; gap: var(--spacing-xs); margin: 0; padding: var(--spacing-xs) 0; border: 0; background: none; cursor: pointer; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-heading); color: var(--color-text-brand); }
+.link:hover { text-decoration: underline; text-underline-offset: var(--spacing-2xs); }
+.link:focus-visible { outline: var(--border-width-medium) solid var(--color-border-focus); outline-offset: var(--spacing-2xs); border-radius: var(--radius-sm); }

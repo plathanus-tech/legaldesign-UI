@@ -1,5 +1,6 @@
-import { Button } from '../../index';
-import { Divulgacao } from '../fluxo/Divulgacao';
+import { useId, useState } from 'react';
+import { ArrowRight, ChevronDown, FileText } from 'lucide-react';
+import { cx } from '../../utils/cx';
 import { DIFERENCA_DO_PROFISSIONAL, NOTA_DO_ESSENCIAL } from './planos';
 import estilos from './ContratoEssencial.module.css';
 
@@ -13,19 +14,31 @@ export interface ContratoEssencialProps {
 }
 
 /**
- * Só no plano Essencial, no fim de cada página: o título discreto "Contrato essencial", com a modalidade atual, e um texto clicável
- * ("Entenda como funciona o contrato") que revela logo abaixo como o que foi respondido entra no contrato, que o texto das cláusulas
- * não pode ser editado e o botão para mudar para o Profissional sem sair da página nem perder o que já foi preenchido. Fechado, não tem
- * caixa, borda nem fundo. Nunca mostra o texto das cláusulas.
+ * Só no plano Essencial, no fim de cada página: um accordion fechado, "Contrato essencial", com fundo bem claro da cor de informação,
+ * que explica como o que foi respondido entra no contrato, que o texto das cláusulas não pode ser editado e traz a ação para mudar
+ * para o Profissional sem sair da página nem perder o que já foi preenchido. Nunca mostra o texto das cláusulas.
  */
 export function ContratoEssencial({ paragrafos, pagina, onMudar }: ContratoEssencialProps) {
   const diferenca = pagina ? DIFERENCA_DO_PROFISSIONAL[pagina] : undefined;
+  const [aberto, setAberto] = useState(false);
+  const id = useId();
   return (
     <section className={estilos.essencial} aria-label="Contrato essencial">
-      <h3 className={estilos.titulo}>Contrato essencial</h3>
-      <Divulgacao rotulo="Entenda como funciona o contrato" comSuperficie>
+      <h3 className={estilos.titulo}>
+        <button type="button" className={estilos.gatilho} aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(a => !a)}>
+          <span className={estilos.cabecalho}>
+            <span className={estilos.nome}>
+              <FileText size={16} aria-hidden="true" />
+              Contrato essencial
+            </span>
+            <span className={estilos.subtitulo}>Como isso entra no seu contrato</span>
+          </span>
+          <ChevronDown size={16} className={cx(estilos.seta, aberto && estilos.setaAberta)} aria-hidden="true" />
+        </button>
+      </h3>
+      <div id={id} role="region" aria-label="Contrato essencial" className={cx(estilos.painel, aberto && estilos.painelAberto)}>
+        <div className={estilos.painelInterno}>
         <div className={estilos.conteudo}>
-          <p className={estilos.subtitulo}>Como isso entra no seu contrato</p>
           {paragrafos.length > 0 && (
             <ul className={estilos.lista}>
               {paragrafos.map(t => <li key={t}>{t}</li>)}
@@ -35,13 +48,16 @@ export function ContratoEssencial({ paragrafos, pagina, onMudar }: ContratoEssen
 
           <div className={estilos.mudar}>
             <div className={estilos.mudarTexto}>
-              <p className={estilos.mudarTitulo}>Quer personalizar as cláusulas padrão?</p>
-              <p className={estilos.mudarAjuda}>Mude para o Profissional. Você continua daqui e tudo o que já preencheu fica guardado</p>
+              <p className={estilos.mudarTitulo}>Precisa personalizar as cláusulas padrão?</p>
+              <p className={estilos.mudarAjuda}>Mude para o Profissional. Tudo o que você já preencheu fica guardado.</p>
             </div>
-            <Button variant="secondary" onClick={onMudar}>Mudar para o Profissional</Button>
+            <button type="button" className={estilos.link} onClick={onMudar}>
+              Mudar para o Profissional <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </div>
         </div>
-      </Divulgacao>
+        </div>
+      </div>
     </section>
   );
 }

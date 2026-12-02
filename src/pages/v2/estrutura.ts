@@ -51,7 +51,8 @@ export function cabecalhoV2(etapa: EtapaV2, subpagina: string, imovel?: Imovel |
     pergunta: PERGUNTA_DA_DIVISAO[etapa],
     divisoes: ORDEM_DAS_ETAPAS.length,
     indice: ORDEM_DAS_ETAPAS.indexOf(etapa),
-    subetapas: lista.map(s => s.nome),
+    // "Últimos pontos" é uma página só (e o resumo): não precisa do mini stepper
+    subetapas: etapa === 'ultimos' ? [] : lista.map(s => s.nome),
     atual: Math.max(0, lista.findIndex(s => s.id === subpagina)),
   };
 }
