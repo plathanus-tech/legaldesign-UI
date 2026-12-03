@@ -27,7 +27,6 @@
 .decisao > button { width: 100%; margin-top: var(--spacing-sm); }
 .preco { margin: 0; display: flex; align-items: baseline; gap: var(--spacing-sm); }
 /* o botão de informação fica colado no valor */
-.valorComInfo { display: inline-flex; align-items: center; gap: var(--spacing-2xs); }
 .precoRotulo { font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
 .precoValor { font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .estilos { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-tertiary); }

@@ -68,3 +68,12 @@ export function focarCampo(el?: HTMLElement | null): void {
   const semDigitar = el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && ['radio', 'checkbox'].includes(el.type));
   if (semDigitar) focarSeTeclado(el); else el.focus({ preventScroll: true });
 }
+
+const CHAVE_PADRAO = 'legal-design.foco-padrao.v1';
+/** Depois de trocar de plano no Estilo, o resumo abre nas cláusulas padrão (o assunto aberto, à vista). Só no protótipo: sessão do navegador. */
+export function pedirFocoNasPadrao(): void {
+  try { sessionStorage.setItem(CHAVE_PADRAO, '1'); } catch { /* sem storage */ }
+}
+export function consumirFocoNasPadrao(): boolean {
+  try { const v = sessionStorage.getItem(CHAVE_PADRAO) === '1'; sessionStorage.removeItem(CHAVE_PADRAO); return v; } catch { return false; }
+}

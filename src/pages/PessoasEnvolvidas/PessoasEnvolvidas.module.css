@@ -12,17 +12,13 @@
 /* Perguntas entre os blocos (mais de um? como ficam as responsabilidades?) */
 .pergunta + .pergunta { margin-top: 0; }
 
-/* Atalho para importar os dados salvos */
-.importar { display: flex; flex-direction: column; gap: var(--spacing-md); padding: var(--spacing-md); background: var(--color-bg-subtle); border: var(--border-width-thin) solid var(--color-border-subtle); border-radius: var(--radius-md); }
-.importarTexto { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
-.importarTitulo { margin: 0; font: var(--text-subtitle-m); letter-spacing: var(--text-subtitle-m-tracking); color: var(--color-text-primary); }
-.importarAjuda { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
-.importar > button { width: 100%; }
+/* Atalho para importar os dados salvos: discreto, sem caixa; texto pequeno e o botão de texto embaixo, colado à esquerda (o ícone alinhado com o texto) */
+.importar { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2xs); }
+.importarTexto { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.importarTitulo { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-primary); }
+.importarAjuda { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-tertiary); }
+.importar > button { margin-inline-start: calc(-1 * var(--control-padding-x-sm, var(--spacing-sm))); }
 .arquivo { display: none; }
-@media (min-width: 640px) {
-  .importar { flex-direction: row; align-items: center; justify-content: space-between; }
-  .importar > button { width: auto; flex-shrink: 0; }
-}
 
 .secao { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .h2 { margin: 0; font: var(--text-subtitle-xl); font-family: var(--font-display); font-weight: var(--font-weight-heading); letter-spacing: var(--text-subtitle-xl-tracking); color: var(--color-text-primary); }

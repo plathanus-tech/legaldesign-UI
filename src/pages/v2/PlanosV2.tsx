@@ -3,7 +3,6 @@ import { Button } from '../../index';
 import { ATUALIZADO_EM_PADRAO } from '../Apresentacao/content';
 import { aPartirDe, PLANOS, type Plano, type PlanoId } from './planos';
 import estilos from './PlanosV2.module.css';
-import { ValoresDoPlano } from './ValoresDoPlano';
 
 export interface PlanosV2Props {
   /** A pessoa escolheu um plano: segue para o preenchimento. */
@@ -34,10 +33,7 @@ function PlanoCard({ plano, onEscolher }: { plano: Plano; onEscolher?: (plano: P
       <div className={estilos.decisao}>
         <p className={estilos.preco}>
           <span className={estilos.precoRotulo}>A partir de</span>
-          <span className={estilos.valorComInfo}>
-            <span className={estilos.precoValor}>{aPartirDe(plano.id)}</span>
-            <ValoresDoPlano plano={plano.id} nome={plano.nome} />
-          </span>
+          <span className={estilos.precoValor}>{aPartirDe(plano.id)}</span>
         </p>
         <p className={estilos.estilos}>Três opções de estilo visual</p>
         <Button onClick={() => onEscolher?.(plano.id)}>Escolher {plano.nome}</Button>

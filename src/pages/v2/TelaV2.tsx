@@ -4,7 +4,7 @@ import { Button } from '../../index';
 import { AvisoFlutuante, type AvisoFlutuanteDados } from '../fluxo/AvisoFlutuante';
 import { ETAPAS_DO_FLUXO } from '../fluxo/etapas';
 import { FluxoShell } from '../fluxo/FluxoShell';
-import { lerEdicaoDoResumo, limparEdicaoDoResumo } from '../fluxo/foco';
+import { lerEdicaoDoResumo, limparEdicaoDoResumo, pedirFocoNasPadrao } from '../fluxo/foco';
 import { PaginaPerguntas, type PaginaPerguntasProps } from '../fluxo/PaginaPerguntas';
 import { lerRespostas, limparRespostas, salvarRespostas, type Imovel, type Respostas } from '../fluxo/respostas';
 import { construirResumo, type ContextoResumo } from '../fluxo/resumo';
@@ -53,10 +53,10 @@ function avisoDaTroca(para: PlanoId, noResumo: boolean): AvisoFlutuanteDados {
   if (para === 'profissional') {
     return {
       id: Date.now(), title: 'Você mudou para o Profissional',
-      message: `Seus dados foram mantidos. ${noResumo ? 'Aqui no resumo você já pode alterar as cláusulas padrão.' : 'Agora você pode personalizar as cláusulas padrão.'} O valor do contrato passa a ser o do Profissional.`,
+      message: `Seus dados foram mantidos. ${noResumo ? 'Confira as cláusulas padrão abaixo: aqui no resumo você já pode alterá-las.' : 'Agora você pode personalizar as cláusulas padrão.'} O valor do contrato passa a ser o do Profissional.`,
     };
   }
-  return { id: Date.now(), title: 'Você voltou para o Essencial', message: 'As alterações nas cláusulas foram desfeitas e as cláusulas padrão voltaram ao texto original. O valor do contrato passa a ser o do Essencial.' };
+  return { id: Date.now(), title: 'Você voltou para o Essencial', message: 'As alterações nas cláusulas foram desfeitas e elas voltaram ao texto padrão. Confira as cláusulas padrão abaixo. O valor do contrato passa a ser o do Essencial.' };
 }
 
 /**
@@ -126,14 +126,14 @@ export function ResumoFinalV2(props: Omit<ResumoContratoProps, 'agrupar' | 'pers
 
 /**
  * Estilo, logo e aceites da versão 2: os valores são os do plano em uso e, abaixo dos cards, há o link para mudar de plano (com confirmação).
- * Do Essencial para o Profissional, a pessoa é levada ao resumo para alterar as cláusulas; ao voltar, perde as alterações que fez nelas (e a tela avisa).
+ * Do Essencial para o Profissional, a pessoa é levada ao resumo, que abre nas cláusulas padrão (no Profissional, para alterá-las; no Essencial, as alterações feitas nelas se perdem). A tela avisa da troca.
  */
 export function EstiloFinalV2(props: Omit<EstiloELogoProps, 'precos' | 'abaixoDosEstilos'>) {
   const plano = planoEmUso(usePlano());
-  // para o Profissional, a pessoa vai direto ao resumo (é lá que as cláusulas são alteradas); a volta ao Essencial recarrega a tela do Essencial (com o aviso)
+  // nas duas trocas a pessoa vai ao resumo, que abre nas cláusulas padrão (no Profissional é lá que elas são alteradas; no Essencial, conferidas)
   const trocar = (para: PlanoId) => {
-    if (para === 'profissional') { mudarParaProfissional(); guardarAvisoDaTroca('profissional'); irParaTela('revisarProfissional'); return; }
-    mudarParaEssencial(); guardarAvisoDaTroca('essencial'); irParaTela('estilo');
+    if (para === 'profissional') { mudarParaProfissional(); guardarAvisoDaTroca('profissional'); pedirFocoNasPadrao(); irParaTela('revisarProfissional'); return; }
+    mudarParaEssencial(); guardarAvisoDaTroca('essencial'); pedirFocoNasPadrao(); irParaTela('revisar');
   };
   return (
     <FimDoFluxoV2>

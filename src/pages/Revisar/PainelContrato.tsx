@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { consumirFocoNasPadrao } from '../fluxo/foco';
 import { AlertCircle, MessageSquareText, Pencil } from 'lucide-react';
 import { IconeGrupo } from '../fluxo/IconeGrupo';
 import { focarSeTeclado } from '../fluxo/foco';
@@ -88,6 +89,7 @@ export function PainelContrato({
 
   const visiveis = grupos.filter(g => editavel || g.itens.length > 0);
   const ids = [...visiveis.map(g => g.id), 'padrao'];
+  const gruposPadraoTemItens = !(gruposPadrao && gruposPadrao.length === 0);
   const faltasDe = (id: string) => pendencias.filter(p => GRUPO_DA_PAGINA[p.pagina] === id);
   const comFalta = visiveis.findIndex(g => faltasDe(g.id).length > 0);
   const doEditado = focoEm ? visiveis.findIndex(g => g.id === GRUPO_DA_PAGINA[paginaDoItem(focoEm)]) : -1;
@@ -101,6 +103,22 @@ export function PainelContrato({
       const linha = (painelRef ?? interno).current?.querySelector<HTMLElement>(`[data-itens~="${focoEm}"]`);
       linha?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       focarSeTeclado(linha);
+    }, 450);
+    return () => window.clearTimeout(espera);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // veio da troca de plano: abre as cláusulas padrão (todos os pontos à vista) e leva a tela até elas
+  const veioDaTroca = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (veioDaTroca.current === null) veioDaTroca.current = consumirFocoNasPadrao();
+    const alvo = ids.indexOf('padrao');
+    if (!veioDaTroca.current || !gruposPadraoTemItens || alvo < 0) return;
+    setAbertos([alvo]);
+    const espera = window.setTimeout(() => {
+      const gatilho = Array.from((painelRef ?? interno).current?.querySelectorAll<HTMLElement>('h3 button') ?? []).find(b => b.textContent?.includes('Cláusulas padrão'));
+      if (!gatilho) return;
+      gatilho.style.scrollMarginTop = '6rem';
+      gatilho.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }, 450);
     return () => window.clearTimeout(espera);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

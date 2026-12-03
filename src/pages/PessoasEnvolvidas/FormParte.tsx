@@ -278,7 +278,7 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
               <p className={styles.importarAjuda}>Importe um arquivo gerado por esta plataforma para preencher os campos automaticamente.</p>
             </div>
             <input ref={arquivoRef} type="file" accept=".json,application/json" className={styles.arquivo} tabIndex={-1} aria-hidden="true" onChange={importar} />
-            <Button variant="outline" iconLeft={<FileUp size={24} />} onClick={() => arquivoRef.current?.click()}>Importar arquivo</Button>
+            <Button variant="ghost" size="sm" iconLeft={<FileUp size={16} />} onClick={() => arquivoRef.current?.click()}>Importar arquivo</Button>
           </div>
           {aviso && <Feedback type={aviso.tipo} message={aviso.texto} dismissible onDismiss={() => setAviso(null)} />}
         </>
