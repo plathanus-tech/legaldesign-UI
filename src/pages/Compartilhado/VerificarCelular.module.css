@@ -1,0 +1,12 @@
+/* Tela de verificação do celular (código): card no meio. Só tokens. */
+.pagina { display: flex; align-items: center; justify-content: center; min-height: 60vh; padding-block: var(--spacing-lg); }
+.pagina > section { width: 100%; max-width: 30rem; }
+.form { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+.codigo { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.quadros { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--spacing-xs); }
+.digito { text-align: center; padding-inline: 0; min-width: 0; font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); }
+.apoio { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-2xs); }
+.texto { margin: 0; text-align: center; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.texto strong { color: var(--color-text-primary); font-weight: var(--font-weight-label); }
+.acoes { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.acoes > button { width: 100%; }

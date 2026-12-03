@@ -17,6 +17,14 @@
 .link .titulo { text-decoration: underline; text-decoration-color: var(--color-border-muted); text-underline-offset: var(--spacing-2xs); }
 .link:hover .titulo { text-decoration-color: currentColor; color: var(--color-text-brand); }
 .titulo { min-width: 0; }
+/* título que leva à seção: o botão carrega o ícone e o nome, com o sublinhado suave de link */
+.nome .link { font: inherit; letter-spacing: inherit; font-weight: inherit; color: inherit; }
+.linkConteudo { display: inline-flex; align-items: flex-start; gap: var(--spacing-xs); }
+.nome .link .titulo { text-decoration: underline; text-decoration-color: var(--color-border-muted); text-underline-offset: var(--spacing-2xs); }
+.nome .link:hover .titulo { text-decoration-color: currentColor; color: var(--color-text-brand); }
+.faltaLink.faltaLeva { background: none; border: 0; text-align: left; cursor: pointer; color: var(--color-text-secondary); border-radius: var(--radius-control-sm); }
+.faltaLink.faltaLeva:hover span { color: var(--color-text-brand); text-decoration: underline; text-underline-offset: var(--spacing-2xs); }
+.faltaLink.faltaLeva:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }
 
 .status { flex-shrink: 0; margin-left: auto; font: var(--text-caption-s); letter-spacing: var(--text-caption-s-tracking); color: var(--color-text-tertiary); white-space: nowrap; }
 .statusAtual { padding: var(--spacing-2xs) var(--spacing-sm); border-radius: var(--radius-pill); background: var(--color-bg-brand); color: var(--color-text-brand); font-weight: var(--font-weight-label); }

@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { EnviarPdf } from '../Finalizar/EnviarPdf';
-import { EstiloELogo } from '../Finalizar/EstiloELogo';
 import { Pagamento } from '../Finalizar/Pagamento';
 import { SucessoEDownload } from '../Finalizar/SucessoEDownload';
 import { limparRespostas } from '../fluxo/respostas';
 import { RESPOSTAS_V2 } from './exemplos';
 import { precosDoPlanoEscolhido } from './planos';
 import { editarDoResumoV2, irParaTela, proximaTela, sairDoFluxoV2, telaAnterior } from './navegarV2';
-import { FimDoFluxoV2, ResumoFinalV2 } from './TelaV2';
+import { ComPlano, EstiloFinalV2, FimDoFluxoV2, ResumoFinalV2 } from './TelaV2';
 
 /**
  * Da revisão em diante, as telas são as mesmas da versão 1: o que muda é o progresso no alto (que mostra as etapas da versão 2) e o
@@ -28,26 +27,36 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+const resumoFinal = (
+  <ResumoFinalV2
+    respostas={RESPOSTAS_V2}
+    onSair={sairDoFluxoV2}
+    onVoltar={() => telaAnterior('revisar')}
+    onIrParaSecao={(grupo, item) => editarDoResumoV2('revisar', grupo, item)}
+    onSeguinte={() => proximaTela('revisar')}
+  />
+);
+
 export const ResumoDoContratoV2: Story = {
-  name: '5 Resumo do contrato (revisão final)',
-  render: () => (
-    <ResumoFinalV2
-      respostas={RESPOSTAS_V2}
-      onSair={sairDoFluxoV2}
-      onVoltar={() => telaAnterior('revisar')}
-      onIrParaSecao={(grupo, item) => editarDoResumoV2('revisar', grupo, item)}
-      onSeguinte={() => proximaTela('revisar')}
-    />
-  ),
+  name: '5 Resumo do contrato (Essencial: só confere)',
+  render: () => <ComPlano plano="essencial">{resumoFinal}</ComPlano>,
 };
 
+export const ResumoDoContratoV2Profissional: Story = {
+  name: '5 Resumo do contrato (Profissional: edita as cláusulas)',
+  render: () => <ComPlano plano="profissional">{resumoFinal}</ComPlano>,
+};
+
+const estilo = <EstiloFinalV2 onSair={sairDoFluxoV2} onVoltar={() => telaAnterior('estilo')} onSeguinte={() => proximaTela('estilo')} />;
+
 export const EstiloLogoEAceites: Story = {
-  name: '6.1 Estilo, logo e aceites',
-  render: () => (
-    <FimDoFluxoV2>
-      <EstiloELogo precos={precosDoPlanoEscolhido()} onSair={sairDoFluxoV2} onVoltar={() => telaAnterior('estilo')} onSeguinte={() => proximaTela('estilo')} />
-    </FimDoFluxoV2>
-  ),
+  name: '6.1 Estilo, logo e aceites (Essencial)',
+  render: () => <ComPlano plano="essencial">{estilo}</ComPlano>,
+};
+
+export const EstiloLogoEAceitesProfissional: Story = {
+  name: '6.1 Estilo, logo e aceites (Profissional)',
+  render: () => <ComPlano plano="profissional">{estilo}</ComPlano>,
 };
 
 export const PagamentoV2: Story = {

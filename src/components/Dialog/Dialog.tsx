@@ -9,7 +9,7 @@ export interface DialogProps {
   onClose: () => void;
   /** Título (também é o nome acessível do diálogo). */
   title: string;
-  /** Texto de apoio sob o título (associado via `aria-describedby`). */
+  /** Texto de apoio, no topo do corpo abaixo da linha do cabeçalho (associado via `aria-describedby`). */
   subtitle?: string;
   /** Conteúdo do corpo. Pode ser omitido quando título e subtítulo bastam. */
   children?: ReactNode;
@@ -84,11 +84,16 @@ export function Dialog({
         <div className={styles.header}>
           <div className={styles.headings}>
             <h2 id={titleId} className={styles.title}>{title}</h2>
-            {subtitle && <p id={subtitleId} className={styles.subtitle}>{subtitle}</p>}
           </div>
           <button className={styles.closeBtn} onClick={onClose} aria-label={closeLabel} type="button"><X size={18} aria-hidden="true" /></button>
         </div>
-        {children != null && <div className={styles.body}>{children}</div>}
+        {(children != null || subtitle) && (
+          <div className={styles.body}>
+            {/* o texto de apoio fica abaixo da linha do cabeçalho, junto do conteúdo */}
+            {subtitle && <p id={subtitleId} className={cx(styles.subtitle, children != null && styles.subtitleComCorpo)}>{subtitle}</p>}
+            {children}
+          </div>
+        )}
         {actions && <div className={styles.footer}>{actions}</div>}
       </div>
     </div>

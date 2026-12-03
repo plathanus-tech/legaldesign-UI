@@ -1,0 +1,5 @@
+/* Bloco "Continuar depois" no fim do resumo. Só tokens. */
+/* fixo no fim da área que rola (a lateral ou a página do resumo): aparece sempre, sem precisar rolar até o final */
+.bloco { position: sticky; bottom: 0; z-index: 1; margin-top: auto; margin-inline: calc(-1 * var(--bloco-gutter, 0px)); padding: var(--spacing-md) var(--bloco-gutter, 0px); background: var(--bloco-fundo, var(--color-bg-default)); display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); border-top: var(--border-width-thin) solid var(--color-border-subtle); }
+.titulo { margin: 0; font: var(--text-subtitle-m); font-weight: var(--font-weight-heading); letter-spacing: var(--text-subtitle-m-tracking); color: var(--color-text-primary); }
+.texto { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }

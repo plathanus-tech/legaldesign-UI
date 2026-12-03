@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, CircleX, Eye } from 'lucide-react';
 import { Button, Checkbox, Dialog, ImageUpload, Input } from '../../index';
 import { AvisoDeErros, levarAoPrimeiroErro } from '../fluxo/AvisoDeErros';
@@ -22,6 +22,8 @@ export interface EstiloELogoProps {
   onSeguinte?: () => void;
   /** Valor de cada estilo, quando muda conforme o plano escolhido (versão 2). Sem isso, usa o valor padrão de cada estilo. */
   precos?: Partial<Record<EstiloId, string>>;
+  /** Conteúdo logo abaixo dos cards de estilo (na versão 2, o link para mudar de plano). */
+  abaixoDosEstilos?: ReactNode;
 }
 
 /** Texto provisório dos dois documentos. Trocar pelo conteúdo exato que o cliente enviar. */
@@ -48,7 +50,7 @@ const DOCUMENTOS_PROVISORIOS = {
  * depois do pagamento aparece como texto simples, junto da confirmação explícita (checkbox). Os Termos de uso e a Política de Privacidade
  * têm um único aceite (checkbox), separado da confirmação e perto do fim da tela; os dois documentos abrem em uma janela, com texto provisório.
  */
-export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, onSeguinte, precos }: EstiloELogoProps) {
+export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, onSeguinte, precos, abaixoDosEstilos }: EstiloELogoProps) {
   const sessao = useMemo(() => lerRespostas(), []);
   const [estilo, setEstilo] = useState<EstiloId | null>(inicial?.estilo ?? (sessao.contrato?.['fi-estilo'] as EstiloId | undefined) ?? null);
   const [corretor, setCorretor] = useState(inicial?.corretor ?? sessao.contrato?.['fi-corretor'] ?? (sessao.administracao === 'imobiliaria' ? (sessao.imobiliaria?.nome ?? '') : ''));
@@ -108,6 +110,7 @@ export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, o
             </div>
             {tentou && estilo === null && <p id="estilo-erro" className={estilos.erroEstilo} aria-live="polite"><CircleX size={14} className={estilos.erroIcone} aria-hidden="true" />Escolha um estilo para continuar. Em “Ver prévia”, você vê como cada um fica.</p>}
           </fieldset>
+          {abaixoDosEstilos}
         </section>
 
         <section className={styles.secao} aria-label="Logo e indicação">
@@ -182,7 +185,6 @@ export function EstiloELogo({ inicial, mostrarErros = false, onSair, onVoltar, o
         title={documento === 'privacidade' ? 'Política de Privacidade' : 'Termos de uso'}
         subtitle="Texto provisório. O conteúdo definitivo será enviado pelo cliente."
         size="lg"
-        sheet
       >
         <div className={estilos.documentoLegal}>
           {DOCUMENTOS_PROVISORIOS[documento ?? 'termos'].map(b => (

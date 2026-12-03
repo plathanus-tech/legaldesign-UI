@@ -24,6 +24,7 @@ export const TELAS = {
   sucessoEnviado: 'telas-5-1-sucesso-e-download--pdf-enviado',
   enviarPdf: 'telas-5-2-enviar-por-e-mail-ou-whatsapp--padrao',
   resumoCompartilhado: 'telas-a-resumo-compartilhado--so-conferir',
+  verificarCelular: 'telas-b-verificar-o-celular--padrao',
   retomar: 'telas-b-retomar-resumo--padrao',
   linkExpirado: 'telas-c-link-expirado--padrao',
 } as const;

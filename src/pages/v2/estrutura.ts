@@ -43,6 +43,21 @@ export const PERGUNTA_DA_DIVISAO: Record<EtapaV2, string> = {
   ultimos: 'Faltam só alguns detalhes',
 };
 
+/** Uma página está preenchida quando tem respostas e nada obrigatório falta. O resumo não tem estado (null). */
+export function paginasPreenchidas(etapa: EtapaV2, imovel?: Imovel | null): Record<string, boolean> {
+  const r = lerRespostas();
+  const ctx: ContextoResumo = {
+    uso: r.uso, imovel: imovel ?? r.imovel, locador: r.locador, locatario: r.locatario, administracao: r.administracao,
+    imobiliaria: r.imobiliaria, usoAoPreencherLocador: r.usoAoPreencherLocador, contrato: r.contrato ?? {},
+  };
+  const completo = (g?: ResumoGrupo) => !!g && g.itens.length > 0 && (g.faltam ?? []).length === 0;
+  const grupos = gruposDasSubdivisoes(etapa, ctx);
+  const doId = (id: string) => grupos.find(g => g.id === `v2-${id}`);
+  // "Últimos pontos" é uma página só, que junta os quatro assuntos
+  if (etapa === 'ultimos') return { pontos: grupos.length > 0 && grupos.every(completo) };
+  return Object.fromEntries(SUBPAGINAS[etapa].filter(s => s.id !== 'resumo').map(s => [s.id, completo(doId(s.id))]));
+}
+
 /** O cabeçalho da divisão para a página `subpagina` (por exemplo, `sobre` em `imovel`). */
 export function cabecalhoV2(etapa: EtapaV2, subpagina: string, imovel?: Imovel | null): CabecalhoDaDivisaoProps {
   const lista = subpaginasDaEtapa(etapa, imovel);
@@ -54,6 +69,8 @@ export function cabecalhoV2(etapa: EtapaV2, subpagina: string, imovel?: Imovel |
     // "Últimos pontos" é uma página só (e o resumo): não precisa do mini stepper
     subetapas: etapa === 'ultimos' ? [] : lista.map(s => s.nome),
     atual: Math.max(0, lista.findIndex(s => s.id === subpagina)),
+    // o resumo da divisão não tem estado: só as páginas de perguntas contam como preenchidas ou não
+    preenchidas: etapa === 'ultimos' ? [] : lista.map(s => paginasPreenchidas(etapa, imovel)[s.id] === true),
   };
 }
 

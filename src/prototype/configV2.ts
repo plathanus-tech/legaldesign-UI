@@ -36,7 +36,7 @@ export const journeysV2: Journey[] = [
         tela('v2-1-1', '1.1 Locador', `${p}locador`, [['v2-1-1-ok', 'Uma pessoa, preenchido', `${p}locador-preenchido`], ['v2-1-1-menor', 'Menor de 18 anos (representante legal)', `${p}locador-menor`], ['v2-1-1-dez', 'Prazo de 10 anos ou mais (cônjuge obrigatório)', `${p}locador-prazo-de-10-anos`], ['v2-1-1-pct', 'Dois proprietários, cada um cobra a sua parte (Profissional: porcentagem)', `${p}locador-dois-proprietarios-profissional`]]),
         tela('v2-1-2', '1.2 Locatário', `${p}locatario`, [['v2-1-2-ok', 'Uma pessoa, preenchido', `${p}locatario-preenchido`]]),
         tela('v2-1-3', '1.3 Imobiliária', `${p}imobiliaria`, [['v2-1-3-ok', 'Imobiliária (CNPJ e representante legal)', `${p}imobiliaria-preenchida`]]),
-        tela('v2-1-4', '1.4 Resumo de Partes', `${p}resumo-de-partes`),
+        tela('v2-1-4', '1.4 Resumo de Partes', `${p}resumo-de-partes`, [['v2-1-4-vazio', 'Nada preenchido', `${p}resumo-de-partes-vazio`]]),
       ]),
       fluxo('v2-imovel', '2 - Imóvel', [
         tela('v2-2-1', '2.1 Sobre o imóvel', `${i}sobre-o-imovel`, [
@@ -45,22 +45,22 @@ export const journeysV2: Journey[] = [
         ]),
         tela('v2-2-2', '2.2 Usando o imóvel', `${i}usando-o-imovel`, [['v2-2-2-ok', 'Preenchida', `${i}usando-o-imovel-preenchida`]]),
         tela('v2-2-3', '2.3 Saindo do imóvel', `${i}saindo-do-imovel`),
-        tela('v2-2-4', '2.4 Resumo do Imóvel', `${i}resumo-do-imovel`, [['v2-2-4-prof', 'Profissional (personaliza as cláusulas padrão)', `${i}resumo-do-imovel-profissional`]]),
+        tela('v2-2-4', '2.4 Resumo do Imóvel', `${i}resumo-do-imovel`, [['v2-2-4-prof', 'Profissional (personaliza as cláusulas padrão)', `${i}resumo-do-imovel-profissional`], ['v2-2-4-vazio', 'Nada preenchido', `${i}resumo-do-imovel-vazio`]]),
       ]),
       fluxo('v2-valores', '3 - Valores envolvidos', [
         tela('v2-3-1', '3.1 Aluguel', `${v}aluguel`, [['v2-3-1-ok', 'Preenchida', `${v}aluguel-preenchida`]]),
         tela('v2-3-2', '3.2 Condomínio (só em condomínio)', `${v}condominio`),
         tela('v2-3-3', '3.3 Garantias', `${v}garantias`),
         tela('v2-3-4', '3.4 Sanções contratuais', `${v}atraso-e-multas`, [['v2-3-4-erros', 'Com informações faltando', `${v}atraso-e-multas-com-erros`]]),
-        tela('v2-3-5', '3.5 Resumo de Valores', `${v}resumo-de-valores`, [['v2-3-5-sem', 'Sem condomínio', `${v}resumo-de-valores-sem-condominio`]]),
+        tela('v2-3-5', '3.5 Resumo de Valores', `${v}resumo-de-valores`, [['v2-3-5-sem', 'Sem condomínio', `${v}resumo-de-valores-sem-condominio`], ['v2-3-5-vazio', 'Nada preenchido', `${v}resumo-de-valores-vazio`]]),
       ]),
       fluxo('v2-ultimos', '4 - Últimos pontos', [
         tela('v2-4-1', '4.1 Últimos pontos', `${u}ultimos-pontos`, [['v2-4-1-vazia', 'Nada marcado', `${u}ultimos-pontos-vazia`], ['v2-4-1-erros', 'Com informações faltando', `${u}ultimos-pontos-com-erros`], ['v2-4-1-outra', 'Outra cidade e arbitragem', `${u}ultimos-pontos-outra-cidade-e-arbitragem`]]),
-        tela('v2-4-2', '4.2 Resumo de Últimos pontos', `${u}resumo-dos-ultimos-pontos`),
+        tela('v2-4-2', '4.2 Resumo de Últimos pontos', `${u}resumo-dos-ultimos-pontos`, [['v2-4-2-vazio', 'Nada preenchido', `${u}resumo-dos-ultimos-pontos-vazio`]]),
       ]),
-      fluxo('v2-revisar', '5 - Revisar', [tela('v2-5-1', '5.1 Resumo do contrato', `${f}resumo-do-contrato-v-2`)]),
+      fluxo('v2-revisar', '5 - Revisar', [tela('v2-5-1', '5.1 Resumo do contrato (Essencial)', `${f}resumo-do-contrato-v-2`, [['v2-5-1-prof', 'Profissional (edita as cláusulas)', `${f}resumo-do-contrato-v-2-profissional`]])]),
       fluxo('v2-pagar', '6 - Estilo e pagamento', [
-        tela('v2-6-1', '6.1 Estilo, logo e aceites', `${f}estilo-logo-e-aceites`),
+        tela('v2-6-1', '6.1 Estilo, logo e aceites (Essencial)', `${f}estilo-logo-e-aceites`, [['v2-6-1-prof', 'Profissional', `${f}estilo-logo-e-aceites-profissional`]]),
         tela('v2-6-2', '6.2 Pagamento', `${f}pagamento-v-2`),
       ]),
       fluxo('v2-pdf', '7 - Baixar PDF', [

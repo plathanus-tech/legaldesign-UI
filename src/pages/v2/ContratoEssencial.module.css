@@ -1,6 +1,6 @@
 /* "Contrato essencial" no fim das páginas do plano Essencial (versão 2): um accordion com fundo bem claro da cor de informação,
    sem sombra e sem borda forte. Só tokens. */
-.essencial { display: flex; flex-direction: column; padding-inline: var(--spacing-lg); background: var(--color-status-info-bg); border: var(--border-width-thin) solid color-mix(in oklab, var(--color-status-info-bg), var(--color-status-info-fg) 18%); border-radius: var(--radius-sm); }
+.essencial { display: flex; flex-direction: column; padding-inline: var(--spacing-lg); background: var(--color-status-info-bg); border: var(--border-width-thin) solid color-mix(in oklab, var(--color-status-info-bg), var(--color-status-info-fg) 18%); border-radius: var(--radius-card); }
 .titulo { margin: 0; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); font-family: var(--font-body); font-weight: var(--font-weight-heading); }
 .cabecalho { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
 .nome { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-status-info-fg); }

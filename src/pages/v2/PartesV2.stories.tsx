@@ -114,3 +114,4 @@ export const ImobiliariaPreenchida: Story = {
 };
 
 export const ResumoDePartes: Story = { name: '1.4 Resumo de Partes', render: () => <ResumoDaEtapa etapa="partes" respostas={RESPOSTAS_V2} /> };
+export const ResumoDePartesVazio: Story = { name: '1.4 Resumo de Partes (nada preenchido)', render: () => <ResumoDaEtapa etapa="partes" respostas={{}} /> };

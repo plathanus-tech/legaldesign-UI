@@ -235,9 +235,10 @@ export const journeys: Journey[] = [
             storyId: 'telas-a-resumo-compartilhado--so-conferir',
             variants: [{ id: 'tela-a-poucos-dias', label: 'Poucos dias restantes', storyId: 'telas-a-resumo-compartilhado--poucos-dias' }],
           },
+          { id: 'tela-b-codigo', label: 'B.1 Verificar o celular (código)', storyId: 'telas-b-verificar-o-celular--padrao', variants: [{ id: 'tela-b-codigo-erro', label: 'Código incorreto', storyId: 'telas-b-verificar-o-celular--codigo-incorreto' }, { id: 'tela-b-codigo-reenvio', label: 'Já pode pedir outro código', storyId: 'telas-b-verificar-o-celular--reenvio-liberado' }] },
           {
             id: 'tela-b',
-            label: 'B. Retomar resumo',
+            label: 'B.2 Retomar resumo',
             storyId: 'telas-b-retomar-resumo--padrao',
             variants: [
               { id: 'tela-b-poucos-dias', label: 'Faltando 2 dias (warning)', storyId: 'telas-b-retomar-resumo--poucos-dias' },

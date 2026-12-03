@@ -45,6 +45,8 @@ export interface ResumoGrupo {
 
 export interface ResumoArvoreProps {
   grupos: ResumoGrupo[];
+  /** O título de cada seção também leva a ela, mesmo sem nada preenchido (para preencher fora de ordem). Precisa de `onIr`. */
+  tituloLeva?: boolean;
   /** Leva ao item (ou à seção). Sem ele, a árvore só mostra o andamento, sem links. */
   onIr?: (grupoId: string, itemId?: string) => void;
 }
@@ -61,7 +63,7 @@ function ItemTexto({ item }: { item: ResumoItem }) {
   );
 }
 
-function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, itemId?: string) => void }) {
+function Grupo({ grupo, onIr, tituloLeva }: { grupo: ResumoGrupo; onIr?: (grupoId: string, itemId?: string) => void; tituloLeva?: boolean }) {
   const listaId = useId();
   const estado = estadoDe(grupo);
   const total = grupo.itens.length;
@@ -87,7 +89,7 @@ function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, i
 
   return (
     <section
-      className={cx(styles.grupo, estado === 'pendente' && styles.pendente, estado === 'atual' && styles.atual, estado === 'atencao' && styles.atencao)}
+      className={cx(styles.grupo, estado === 'pendente' && !(tituloLeva && onIr) && styles.pendente, estado === 'atual' && styles.atual, estado === 'atencao' && styles.atencao)}
       aria-label={grupo.titulo}
       aria-current={estado === 'atual' ? 'step' : undefined}
     >
@@ -107,7 +109,15 @@ function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, i
           <span className={styles.recolherVazio} aria-hidden="true" />
         )}
 
-        <span className={styles.nome}>{titulo}</span>
+        {tituloLeva && onIr ? (
+          <span className={styles.nome}>
+            <button type="button" className={styles.link} onClick={() => onIr(grupo.id)} aria-current={estado === 'atual' ? 'step' : undefined}>
+              <span className={styles.linkConteudo}>{titulo}</span>
+            </button>
+          </span>
+        ) : (
+          <span className={styles.nome}>{titulo}</span>
+        )}
 
         <span className={cx(styles.status, estado === 'atual' && styles.statusAtual, estado === 'atencao' && styles.statusAtencao)}>{status}</span>
       </div>
@@ -140,10 +150,17 @@ function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, i
               <ul className={styles.faltamLista}>
                 {faltam.map(f => (
                   <li key={f.rotulo}>
-                    <span className={styles.faltaLink}>
-                      <CircleDashed size={16} aria-hidden="true" className={styles.faltaIcone} />
-                      <span>{f.rotulo}</span>
-                    </span>
+                    {tituloLeva && onIr && f.id ? (
+                      <button type="button" className={cx(styles.faltaLink, styles.faltaLeva)} onClick={() => onIr(grupo.id, f.id)}>
+                        <CircleDashed size={16} aria-hidden="true" className={styles.faltaIcone} />
+                        <span>{f.rotulo}</span>
+                      </button>
+                    ) : (
+                      <span className={styles.faltaLink}>
+                        <CircleDashed size={16} aria-hidden="true" className={styles.faltaIcone} />
+                        <span>{f.rotulo}</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -162,10 +179,10 @@ function Grupo({ grupo, onIr }: { grupo: ResumoGrupo; onIr?: (grupoId: string, i
  * volta à página para corrigir. Mostra só as respostas, nunca o texto das cláusulas. Sem porcentagem: como as
  * perguntas mudam conforme as respostas, um total em % mudaria no meio do caminho.
  */
-export function ResumoArvore({ grupos, onIr }: ResumoArvoreProps) {
+export function ResumoArvore({ grupos, onIr, tituloLeva }: ResumoArvoreProps) {
   return (
     <div className={styles.arvore}>
-      {grupos.map(g => <Grupo key={g.id} grupo={g} onIr={onIr} />)}
+      {grupos.map(g => <Grupo key={g.id} grupo={g} onIr={onIr} tituloLeva={tituloLeva} />)}
     </div>
   );
 }

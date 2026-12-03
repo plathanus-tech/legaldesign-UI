@@ -80,7 +80,11 @@ export function PainelContrato({
 }: PainelContratoProps) {
   const interno = useRef<HTMLDivElement>(null);
   const pontosDoImovel = pontosPadraoDoImovel(imovel, contrato).filter(p => !gruposPadrao || gruposPadrao.includes(p.grupo));
-  const personalizados = pontosDoImovel.filter(p => pontoPersonalizado(p, contrato)).length;
+  // só quem pode personalizar (plano Profissional) tem pontos "personalizados": no Essencial, todos aparecem como cláusula padrão
+  const personalizado = (p: PontoPadrao) => !padraoSomenteLeitura && pontoPersonalizado(p, contrato);
+  const personalizados = pontosDoImovel.filter(personalizado).length;
+  // no Essencial, a frase também é a do padrão, mesmo que haja uma resposta guardada de quando o contrato era Profissional
+  const fraseDe = (p: PontoPadrao) => frasePonto(p, padraoSomenteLeitura ? Object.fromEntries(Object.entries(contrato).filter(([k]) => k !== p.id)) : contrato);
 
   const visiveis = grupos.filter(g => editavel || g.itens.length > 0);
   const ids = [...visiveis.map(g => g.id), 'padrao'];
@@ -140,6 +144,16 @@ export function PainelContrato({
             {comentar({ chave: `${g.id}:${id ?? frase}`, secao: g.titulo, texto: frase, ordem: ids_.indexOf(g.id) * 1000 + i })}
           </li>
         ))}
+        {/* assunto sem nenhuma resposta (dá para chegar aqui a qualquer momento, antes de preencher): diz isso e leva à primeira pergunta */}
+        {editavel && g.itens.length === 0 && faltasDe(g.id).length === 0 && (
+          <li className={styles.item} data-pendente="true">
+            <p className={styles.falta}>
+              <AlertCircle className={styles.faltaIcone} size={20} aria-hidden="true" />
+              <span>Ainda não preenchido</span>
+            </p>
+            {onEditar && <Button variant="outline" onClick={() => onEditar(g.id, g.faltam?.[0]?.id ?? PRIMEIRO_ITEM[g.id])}>Preencher</Button>}
+          </li>
+        )}
         {editavel && faltasDe(g.id).map(f => (
           <li key={`${f.pagina}-${f.item}`} className={styles.item} data-pendente="true">
             <p className={styles.falta}>
@@ -170,7 +184,7 @@ export function PainelContrato({
             <h4 className={styles.subtitulo}>{sub.titulo}<span className={styles.contagem}>{pontos.length === 1 ? '1 ponto' : `${pontos.length} pontos`}</span></h4>
             <ul className={styles.lista}>
               {pontos.map(ponto => {
-                const proprio = pontoPersonalizado(ponto, contrato);
+                const proprio = personalizado(ponto);
                 const escrito = proprio && contrato[ponto.id] === OUTRO;
                 const rotulo = (
                   <span className={styles.rotulo}>
@@ -180,27 +194,27 @@ export function PainelContrato({
                 return (
                   <li key={ponto.id} className={styles.item}>
                     {selecao ? (
-                      <Selecionavel selecao={selecao} item={{ chave: `padrao:${ponto.id}`, secao: 'Cláusulas padrão', texto: frasePonto(ponto, contrato), ordem: ids_.indexOf('padrao') * 1000 + pontosDoImovel.indexOf(ponto) }}>
+                      <Selecionavel selecao={selecao} item={{ chave: `padrao:${ponto.id}`, secao: 'Cláusulas padrão', texto: fraseDe(ponto), ordem: ids_.indexOf('padrao') * 1000 + pontosDoImovel.indexOf(ponto) }}>
                         <span className={styles.itemTexto}>
                           {rotulo}
-                          <span className={styles.frase}>{frasePonto(ponto, contrato)}</span>
+                          <span className={styles.frase}>{fraseDe(ponto)}</span>
                         </span>
                       </Selecionavel>
                     ) : editavel && onPersonalizar ? (
                       <button type="button" className={styles.linha} aria-label={`Personalizar: ${ponto.titulo}`} aria-describedby={`frase-${ponto.id}`} onClick={() => onPersonalizar(ponto)}>
                         <span className={styles.itemTexto}>
                           {rotulo}
-                          <span className={styles.frase} id={`frase-${ponto.id}`}>{frasePonto(ponto, contrato)}</span>
+                          <span className={styles.frase} id={`frase-${ponto.id}`}>{fraseDe(ponto)}</span>
                         </span>
                         <Pencil className={styles.lapis} size={16} aria-hidden="true" />
                       </button>
                     ) : (
                       <div className={styles.itemTexto}>
                         {rotulo}
-                        <p className={styles.frase}>{frasePonto(ponto, contrato)}</p>
+                        <p className={styles.frase}>{fraseDe(ponto)}</p>
                       </div>
                     )}
-                    {comentar({ chave: `padrao:${ponto.id}`, secao: 'Cláusulas padrão', texto: frasePonto(ponto, contrato), ordem: ids_.indexOf('padrao') * 1000 + pontosDoImovel.indexOf(ponto) })}
+                    {comentar({ chave: `padrao:${ponto.id}`, secao: 'Cláusulas padrão', texto: fraseDe(ponto), ordem: ids_.indexOf('padrao') * 1000 + pontosDoImovel.indexOf(ponto) })}
                   </li>
                 );
               })}
@@ -224,7 +238,7 @@ export function PainelContrato({
       return {
         title: g.titulo,
         icon: <IconeGrupo id={g.id} />,
-        collapsedMeta: marcadasEm(g.id) ? <Badge status="brand">{marcadasEm(g.id)}</Badge> : faltas.length > 0 ? <Badge status="warning">Falta preencher</Badge> : g.estado === 'atencao' ? <Badge status="warning">Revisar</Badge> : undefined,
+        collapsedMeta: marcadasEm(g.id) ? <Badge status="brand">{marcadasEm(g.id)}</Badge> : faltas.length > 0 || (editavel && g.itens.length === 0) ? <Badge status="warning">Falta preencher</Badge> : g.estado === 'atencao' ? <Badge status="warning">Revisar</Badge> : undefined,
         meta: n > 0 ? (n === 1 ? '1 item' : `${n} itens`) : undefined,
         content: lista(g),
       };

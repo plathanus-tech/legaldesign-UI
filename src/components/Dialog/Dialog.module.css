@@ -39,6 +39,7 @@
   line-height: var(--line-height-snug);
   color: var(--color-text-tertiary);
 }
+.subtitleComCorpo { margin-bottom: var(--spacing-md); }
 .closeBtn {
   display: inline-flex; align-items: center; justify-content: center;
   background: none; border: none; cursor: pointer; padding: var(--spacing-xs);

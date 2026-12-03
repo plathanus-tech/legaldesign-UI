@@ -31,3 +31,4 @@ export const AtrasoEMultas: Story = { name: '3.4 Sanções contratuais', render:
 export const AtrasoEMultasComErros: Story = { name: '3.4 Sanções contratuais (com informações faltando)', render: () => <PaginaV2 etapa="valores" subpagina="atraso" imovel={EM_CONDOMINIO} persistir={false} mostrarErros /> };
 export const ResumoDeValores: Story = { name: '3.5 Resumo de Valores', render: () => <ResumoDaEtapa etapa="valores" respostas={RESPOSTAS_V2} /> };
 export const ResumoDeValoresSemCondominio: Story = { name: '3.5 Resumo de Valores (sem condomínio)', render: () => <ResumoDaEtapa etapa="valores" respostas={RESPOSTAS_SEM_CONDOMINIO} /> };
+export const ResumoDeValoresVazio: Story = { name: '3.5 Resumo de Valores (nada preenchido)', render: () => <ResumoDaEtapa etapa="valores" respostas={{}} /> };

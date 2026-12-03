@@ -18,11 +18,12 @@
 .nome { margin: 0; font: var(--text-heading-5); letter-spacing: var(--text-heading-5-tracking); color: var(--color-text-primary); }
 .descricao { margin: 0; max-width: 26rem; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
 
-/* Benefícios: lista de linhas finas, sem ícones */
-.beneficios { flex: 1; list-style: none; margin: 0; padding: 0; border-top: var(--border-width-thin) solid var(--color-border-subtle); }
-.beneficios li { padding-block: var(--spacing-sm); border-bottom: var(--border-width-thin) solid var(--color-border-subtle); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-primary); }
+/* Benefícios: cada item com um check na cor da marca, sem linhas de separação */
+.beneficios { flex: 1; list-style: none; margin: calc(var(--spacing-sm) + var(--spacing-xs) - var(--spacing-lg)) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.beneficios li { display: flex; align-items: flex-start; gap: var(--spacing-sm); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-primary); }
+.beneficios svg { flex-shrink: 0; margin-top: var(--spacing-2xs); color: var(--color-text-brand); }
 
-.decisao { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.decisao { display: flex; flex-direction: column; gap: var(--spacing-xs); margin-top: calc(var(--spacing-md) - var(--spacing-lg)); } /* 16px da lista de itens (o espaço do card é 24px) */
 .decisao > button { width: 100%; margin-top: var(--spacing-sm); }
 .preco { margin: 0; display: flex; align-items: baseline; gap: var(--spacing-sm); }
 /* o botão de informação fica colado no valor */

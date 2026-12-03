@@ -9,20 +9,23 @@ import { PaginaPerguntas, type PaginaPerguntasProps } from '../fluxo/PaginaPergu
 import { lerRespostas, limparRespostas, salvarRespostas, type Imovel, type Respostas } from '../fluxo/respostas';
 import { construirResumo, type ContextoResumo } from '../fluxo/resumo';
 import { VersaoDoFluxoContext } from '../fluxo/versao';
+import { EstiloELogo, type EstiloELogoProps } from '../Finalizar/EstiloELogo';
 import { PainelContrato } from '../Revisar/PainelContrato';
 import { usePersonalizarPonto } from '../Revisar/PontoPadraoDialog';
 import estilos from '../Revisar/ResumoContrato.module.css';
 import { ResumoContrato, type ResumoContratoProps } from '../Revisar/ResumoContrato';
 import { SaibaMais } from '../fluxo/SaibaMais';
 import { ContratoEssencial } from './ContratoEssencial';
+import { LinkTrocaDePlano } from './ConfirmarTrocaDePlano';
+import { NavegacaoV2 } from './NavegacaoV2';
 import { SAIBA_MAIS_DA_PAGINA, SAIBA_MAIS_DAS_PARTES } from './saibaMais';
 import {
   cabecalhoV2, DEFINICOES, grupoDosUltimosPontos, gruposDasSubdivisoes, gruposPorEtapa, NOME_DA_ETAPA, PADRAO_DA_ETAPA, reagruparV2, type EtapaV2,
 } from './estrutura';
 import {
-  editarDoResumoV2, irParaSecaoV2, proximaTela, sairDoFluxoV2, telaAnterior, voltarAoResumoV2, type ChaveDaTela,
+  editarDoResumoV2, irParaSecaoV2, irParaTela, proximaTela, sairDoFluxoV2, telaAnterior, voltarAoResumoV2, type ChaveDaTela,
 } from './navegarV2';
-import { CONTEUDO_DO_ESSENCIAL, definirPlanoSemAvisar, mudarParaProfissional, nomeDoPlano, planoEmUso, podePersonalizar, usePlano, type PlanoId } from './planos';
+import { consumirAvisoDaTroca, CONTEUDO_DO_ESSENCIAL, definirPlanoSemAvisar, guardarAvisoDaTroca, mudarParaEssencial, mudarParaProfissional, nomeDoPlano, planoEmUso, podePersonalizar, PRECOS_POR_PLANO, usePlano, type PlanoId } from './planos';
 
 /** O nome do modelo no cabeçalho, com o plano escolhido na tela inicial (por exemplo, "Contrato de locação de imóvel · Essencial"). */
 const modeloV2 = (plano: PlanoId): string => `Contrato de locação de imóvel · ${nomeDoPlano(plano)}`;
@@ -34,13 +37,26 @@ const modeloV2 = (plano: PlanoId): string => `Contrato de locação de imóvel �
 function useAvisoDaMudancaDePlano(plano: PlanoId): AvisoFlutuanteDados | null {
   const anterior = useRef(plano);
   const [aviso, setAviso] = useState<AvisoFlutuanteDados | null>(null);
+  // a troca pode ter acontecido na tela anterior (do Estilo, a pessoa é levada ao resumo): o aviso vem guardado
   useEffect(() => {
-    if (anterior.current === 'essencial' && plano === 'profissional') {
-      setAviso({ id: Date.now(), title: 'Você mudou para o Profissional', message: 'Seus dados foram mantidos. Agora você pode personalizar as cláusulas padrão. O valor do contrato passa a ser o do Profissional.' });
-    }
+    const guardado = consumirAvisoDaTroca();
+    if (guardado) setAviso(avisoDaTroca(guardado, true));
+  }, []);
+  useEffect(() => {
+    if (anterior.current !== plano) setAviso(avisoDaTroca(plano, false));
     anterior.current = plano;
   }, [plano]);
   return aviso;
+}
+
+function avisoDaTroca(para: PlanoId, noResumo: boolean): AvisoFlutuanteDados {
+  if (para === 'profissional') {
+    return {
+      id: Date.now(), title: 'Você mudou para o Profissional',
+      message: `Seus dados foram mantidos. ${noResumo ? 'Aqui no resumo você já pode alterar as cláusulas padrão.' : 'Agora você pode personalizar as cláusulas padrão.'} O valor do contrato passa a ser o do Profissional.`,
+    };
+  }
+  return { id: Date.now(), title: 'Você voltou para o Essencial', message: 'As alterações nas cláusulas foram desfeitas e as cláusulas padrão voltaram ao texto original. O valor do contrato passa a ser o do Essencial.' };
 }
 
 /**
@@ -67,6 +83,7 @@ export function ProgressoV2({ etapa, subpagina, imovel, children }: { etapa: Eta
         {plano === 'essencial' && <ContratoEssencial paragrafos={CONTEUDO_DO_ESSENCIAL[chave] ?? []} pagina={chave} onMudar={mudarParaProfissional} />}
       </>
     ) : undefined,
+    navegacao: <NavegacaoV2 etapa={etapa} subpagina={subpagina} imovel={tipo} />,
     perguntarIdade: etapa === 'partes' && subpagina === 'locador',
     pedirContato: etapa === 'partes' && (subpagina === 'locador' || subpagina === 'locatario'),
     percentuaisDosProprietarios: plano === 'profissional' && etapa === 'partes' && subpagina === 'locador',
@@ -103,6 +120,28 @@ export function ResumoFinalV2(props: Omit<ResumoContratoProps, 'agrupar' | 'pers
   return (
     <FimDoFluxoV2>
       <ResumoContrato {...props} agrupar={gruposPorEtapa} personalizar={pode} />
+    </FimDoFluxoV2>
+  );
+}
+
+/**
+ * Estilo, logo e aceites da versão 2: os valores são os do plano em uso e, abaixo dos cards, há o link para mudar de plano (com confirmação).
+ * Do Essencial para o Profissional, a pessoa é levada ao resumo para alterar as cláusulas; ao voltar, perde as alterações que fez nelas (e a tela avisa).
+ */
+export function EstiloFinalV2(props: Omit<EstiloELogoProps, 'precos' | 'abaixoDosEstilos'>) {
+  const plano = planoEmUso(usePlano());
+  // para o Profissional, a pessoa vai direto ao resumo (é lá que as cláusulas são alteradas); a volta ao Essencial recarrega a tela do Essencial (com o aviso)
+  const trocar = (para: PlanoId) => {
+    if (para === 'profissional') { mudarParaProfissional(); guardarAvisoDaTroca('profissional'); irParaTela('revisarProfissional'); return; }
+    mudarParaEssencial(); guardarAvisoDaTroca('essencial'); irParaTela('estilo');
+  };
+  return (
+    <FimDoFluxoV2>
+      <EstiloELogo
+        {...props}
+        precos={PRECOS_POR_PLANO[plano]}
+        abaixoDosEstilos={<LinkTrocaDePlano plano={plano} onTrocar={trocar} />}
+      />
     </FimDoFluxoV2>
   );
 }

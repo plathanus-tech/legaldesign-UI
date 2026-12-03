@@ -4,6 +4,8 @@
 .header > header { padding-inline: var(--spacing-md); }
 @media (min-width: 768px)  { .header > header { padding-inline: var(--spacing-lg); } }
 @media (min-width: 1024px) { .header > header { padding-inline: var(--spacing-xl); } }
+.marca { display: flex; align-items: center; gap: var(--spacing-md); min-width: 0; }
+.logo { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-xs); min-width: 6rem; height: var(--spacing-xl); padding-inline: var(--spacing-sm); border: var(--border-width-thin) dashed var(--color-border-default); border-radius: var(--radius-sm); color: var(--color-text-tertiary); font: var(--text-caption-s); letter-spacing: var(--text-caption-s-tracking); }
 .modelo { font: var(--text-subtitle-m); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .main { padding: var(--spacing-lg) var(--spacing-md) var(--spacing-3xl); }
 @media (min-width: 768px)  { .main { padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-3xl); } }

@@ -8,11 +8,11 @@ export interface PopoverProps {
   open: boolean;
   /** Chamado ao pressionar Esc ou clicar fora (o foco volta ao botão no Esc). */
   onClose: () => void;
-  /** Elemento que abre o popover (botão). O painel se posiciona sob ele e cliques nele não contam como "fora". */
+  /** Elemento que abre o popover (botão). O painel se posiciona sob ele (ou sobre ele, se não couber embaixo) e cliques nele não contam como "fora". */
   anchorRef: RefObject<HTMLElement>;
   /** Nome acessível do painel. */
   label: string;
-  /** Alinhamento da borda do painel com a do botão. */
+  /** Alinhamento da borda do painel com a do botão. O painel abre para baixo e, se não couber na tela, abre para cima. */
   align?: 'start' | 'end';
   /** Menu de ações curto: no mobile o painel se ajusta ao conteúdo (em vez da largura padrão) e fica dentro da margem da tela. */
   fit?: boolean;
@@ -45,7 +45,16 @@ export function Popover({ open, onClose, anchorRef, label, align = 'end', fit = 
       const largura = panelRef.current?.offsetWidth ?? 0;
       const margem = 16;
       const segura = (x: number) => Math.max(margem, Math.min(x, vw - largura - margem));
-      setStyle({ top: r.bottom + 4, ...(align === 'end' ? { right: vw - segura(r.right - largura) - largura } : { left: segura(r.left) }) });
+      // abre para baixo; se o painel não cabe embaixo do botão e há mais espaço em cima, abre para cima
+      const vh = document.documentElement.clientHeight;
+      const altura = panelRef.current?.offsetHeight ?? 0;
+      const embaixo = vh - r.bottom - 4 - margem;
+      const emCima = r.top - 4 - margem;
+      const abreParaCima = altura > embaixo && emCima > embaixo;
+      setStyle({
+        ...(abreParaCima ? { bottom: vh - r.top + 4 } : { top: r.bottom + 4 }),
+        ...(align === 'end' ? { right: vw - segura(r.right - largura) - largura } : { left: segura(r.left) }),
+      });
     };
     place();
     window.addEventListener('resize', place);

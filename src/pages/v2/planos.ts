@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { ESTILOS, MARCADOR_DE_VALOR, type EstiloId } from '../Finalizar/estilos';
+import { chaveDoTexto, PONTOS_PADRAO } from '../fluxo/perguntas';
+import { salvarContrato, type Contrato } from '../fluxo/respostas';
 
 /**
  * Os planos da versão 2 (a primeira tela deixa escolher). Os textos vêm da página inicial do protótipo de fluxo do cliente
@@ -90,6 +92,27 @@ export const podePersonalizar = (plano: PlanoId | null): boolean => planoEmUso(p
 
 /** Troca de plano no meio do preenchimento: as respostas ficam como estão, só muda o que o plano permite (e o valor, no pagamento). */
 export const mudarParaProfissional = (): void => salvarPlano('profissional');
+
+const CHAVE_AVISO = 'legal-design.plano-aviso.v2';
+/** A troca levou a pessoa para outra tela: guarda o aviso para a tela de destino mostrar (e só uma vez). */
+export function guardarAvisoDaTroca(para: PlanoId): void {
+  try { sessionStorage.setItem(CHAVE_AVISO, para); } catch { /* sem sessão: a tela de destino não mostra o aviso */ }
+}
+export function consumirAvisoDaTroca(): PlanoId | null {
+  try {
+    const p = sessionStorage.getItem(CHAVE_AVISO);
+    sessionStorage.removeItem(CHAVE_AVISO);
+    return p === 'essencial' || p === 'profissional' ? p : null;
+  } catch { return null; }
+}
+
+/** Voltar para o Essencial: o que foi respondido nas perguntas fica, mas as alterações feitas nas cláusulas padrão se perdem (elas voltam ao texto padrão). */
+export function mudarParaEssencial(): void {
+  const apagar: Contrato = {};
+  PONTOS_PADRAO.forEach(p => { apagar[p.id] = ''; apagar[chaveDoTexto(p.id)] = ''; });
+  salvarContrato(apagar);
+  salvarPlano('essencial');
+}
 
 /**
  * O que o contrato Essencial diz em cada página: como o que a pessoa responde entra no contrato e que o texto das cláusulas não

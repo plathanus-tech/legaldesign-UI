@@ -2,7 +2,11 @@
 .raiz { display: flex; flex-direction: column; align-items: flex-start; }
 .gatilho { display: inline-flex; align-items: center; gap: var(--spacing-xs); max-width: 100%; margin: 0; padding: var(--spacing-xs) 0; border: 0; background: none; cursor: pointer; text-align: left; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-label); color: var(--color-text-brand); }
 .gatilho svg { flex-shrink: 0; }
-.rotulo { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: var(--spacing-2xs); transition: text-decoration-color var(--transition-fast); }
+/* se o texto quebrar em mais de uma linha, o ícone e a seta ficam na primeira linha, centralizados nela (e não no meio do bloco) */
+.gatilho { align-items: flex-start; }
+.gatilho svg { margin-top: calc((1lh - var(--spacing-md)) / 2); }
+/* ajuste óptico: o ícone do começo sobe um pouco em relação ao meio da linha para ficar centralizado com o texto */
+.gatilho > svg:first-child:not(.seta) { margin-top: calc((1lh - var(--spacing-md)) / 2 - var(--border-width-thin) * 2); }.rotulo { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: var(--spacing-2xs); transition: text-decoration-color var(--transition-fast); }
 .gatilho:hover .rotulo { text-decoration-color: currentColor; }
 .gatilho:focus-visible { outline: var(--border-width-medium) solid var(--color-border-focus, var(--color-action-primary)); outline-offset: var(--spacing-2xs); border-radius: var(--radius-sm); }
 .seta { transition: transform var(--transition-normal); }

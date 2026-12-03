@@ -195,12 +195,17 @@
   border-radius: var(--spacing-md);
   box-shadow: var(--shadow-xl);
 }
+/* o celular ajustado à tela: o quadro mantém o tamanho real e é reduzido por transform; o contêiner ocupa só o espaço já reduzido */
+.escala { display: contents; }
+.frameWrap[data-device='mobile'] .escala { display: block; flex-shrink: 0; width: calc(24.375rem * var(--escala, 1)); height: calc(52.75rem * var(--escala, 1)); }
 .frameWrap[data-device='mobile'] .frame {
   width: 24.375rem;
   height: 52.75rem;
   flex-shrink: 0;
   border-radius: var(--spacing-lg);
   box-shadow: var(--shadow-xl);
+  transform: scale(var(--escala, 1));
+  transform-origin: top left;
 }
 
 /* Notas para desenvolvimento: controle na barra de cima e comentário flutuante. Só aparece com "Ver notas" ligado; nunca faz parte da interface do produto. */
@@ -221,3 +226,8 @@
 .notaOutras { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding-top: var(--spacing-xs); border-top: var(--border-width-thin) solid var(--color-gray-200); }
 .notaOutras button { min-height: var(--spacing-lg); padding: var(--spacing-2xs) var(--spacing-sm); border: var(--border-width-thin) solid var(--color-gray-300); border-radius: var(--radius-full); background: none; color: var(--color-gray-700); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
 .notaOutras button:hover { background: var(--color-gray-100); }
+
+/* Zoom da prévia do celular: ajustar à tela ou 100%, com um aviso de que o ajuste não é o tamanho real */
+.zoom { display: flex; align-items: center; gap: var(--spacing-sm); flex-shrink: 0; }
+.zoomSwitch { display: flex; gap: var(--spacing-2xs); padding: var(--spacing-2xs); background: var(--color-gray-200); border-radius: var(--radius-control); }
+.zoomAviso { display: inline-flex; align-items: center; gap: var(--spacing-xs); font: var(--text-caption-m); color: var(--color-gray-600); white-space: nowrap; }

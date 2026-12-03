@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { ArrowRight, ChevronDown, FileText } from 'lucide-react';
 import { cx } from '../../utils/cx';
+import { ConfirmarTrocaDePlano } from './ConfirmarTrocaDePlano';
 import { DIFERENCA_DO_PROFISSIONAL, NOTA_DO_ESSENCIAL } from './planos';
 import estilos from './ContratoEssencial.module.css';
 
@@ -9,7 +10,7 @@ export interface ContratoEssencialProps {
   paragrafos: string[];
   /** Chave da página (por exemplo, `valores/atraso`), para o que o Profissional faz de diferente nela. */
   pagina?: string;
-  /** A pessoa quer mudar para o Profissional ali mesmo. */
+  /** A pessoa confirmou que quer mudar para o Profissional ali mesmo (depois do modal de confirmação). */
   onMudar: () => void;
 }
 
@@ -21,6 +22,7 @@ export interface ContratoEssencialProps {
 export function ContratoEssencial({ paragrafos, pagina, onMudar }: ContratoEssencialProps) {
   const diferenca = pagina ? DIFERENCA_DO_PROFISSIONAL[pagina] : undefined;
   const [aberto, setAberto] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const id = useId();
   return (
     <section className={estilos.essencial} aria-label="Contrato essencial">
@@ -51,13 +53,14 @@ export function ContratoEssencial({ paragrafos, pagina, onMudar }: ContratoEssen
               <p className={estilos.mudarTitulo}>Precisa personalizar as cláusulas padrão?</p>
               <p className={estilos.mudarAjuda}>Mude para o Profissional. Tudo o que você já preencheu fica guardado.</p>
             </div>
-            <button type="button" className={estilos.link} onClick={onMudar}>
+            <button type="button" className={estilos.link} onClick={() => setConfirmando(true)}>
               Mudar para o Profissional <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
         </div>
       </div>
+      <ConfirmarTrocaDePlano para="profissional" open={confirmando} onClose={() => setConfirmando(false)} onConfirmar={() => { setConfirmando(false); onMudar(); }} />
     </section>
   );
 }

@@ -10,6 +10,8 @@ import { useVersaoDoFluxo } from '../fluxo/versao';
 import { lerRespostas, salvarContrato, salvarRespostas, type Imovel, type Uso } from '../fluxo/respostas';
 import { construirResumo } from '../fluxo/resumo';
 import estilos from './AntesDeComecar.module.css';
+import { paginaDaPergunta } from './estrutura';
+import { irParaSecaoV2 } from './navegarV2';
 import { passosV2 } from './passos';
 import { ProgressoV2 } from './TelaV2';
 import { SAIBA_MAIS_ANTES } from './saibaMais';
@@ -143,6 +145,8 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
         ...(mostra3 && semPrazo ? [{ id: 'v2-extra-prazo', titulo: 'Prazo', itens: [{ id: 'va-prazo', rotulo: 'Prazo', valor: 'Sem prazo definido' }] }] : []),
       ]}
       onSair={onSair}
+      // o resumo leva às outras etapas, mesmo sem nada preenchido; o que é desta página já está na tela
+      onIrParaSecao={(grupo, item) => { if (grupo !== 'v2-contrato' && paginaDaPergunta(item)?.etapa !== 'antes') irParaSecaoV2(grupo, item); }}
     >
       <div className={estilos.pagina} ref={raiz}>
         <header className={estilos.intro}>

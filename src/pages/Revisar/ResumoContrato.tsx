@@ -110,9 +110,10 @@ export function ResumoContrato({ respostas, onSair, onVoltar, onIrParaSecao, com
           <Feedback type={tentou ? 'error' : 'warning'} title={pendencias.length === 1 ? 'Falta preencher uma página' : `Faltam informações em ${pendencias.length} páginas`} message={tentou ? 'Complete o que está marcado abaixo com “Preencher” ou “Completar” para seguir.' : 'Complete o que falta, abaixo, para seguir para a próxima etapa.'} />
         )}
 
-        <PainelContrato grupos={grupos} pendencias={pendencias} contrato={contrato} imovel={r.imovel} onEditar={onIrParaSecao} onPersonalizar={personalizar ? abrirEdicao : undefined} padraoSomenteLeitura={!personalizar} painelRef={painel} levarAPendencia={levar} focoEm={itemEditado ?? undefined} />
-
+        {/* no Essencial (versão 2): o accordion que explica as cláusulas padrão vem antes dos dados */}
         {versao?.antesDasAcoes}
+
+        <PainelContrato grupos={grupos} pendencias={pendencias} contrato={contrato} imovel={r.imovel} onEditar={onIrParaSecao} onPersonalizar={personalizar ? abrirEdicao : undefined} padraoSomenteLeitura={!personalizar} painelRef={painel} levarAPendencia={levar} focoEm={itemEditado ?? undefined} />
 
         <div className={styles.acoes}>
           <Button variant="ghost" onClick={onVoltar}>Voltar</Button>

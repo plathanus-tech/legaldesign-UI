@@ -160,7 +160,6 @@ export function ResumoCompartilhado({ respostas, expiraEm, diasRestantes = PRAZO
         open={janela !== null}
         onClose={() => setJanela(null)}
         size="md"
-        sheet
         title={janela === 'comentarios' ? 'Compartilhar comentários' : 'Compartilhe o resumo'}
         subtitle={janela === 'comentarios'
           ? 'Escolha como enviar. A mensagem abre pronta para você revisar, e o envio é seu.'

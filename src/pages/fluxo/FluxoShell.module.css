@@ -10,9 +10,20 @@
 .header > header > div > div:first-child { gap: var(--spacing-sm); min-width: 0; flex: 1 1 auto; }
 .header > header > div > div:first-child > :last-child { min-width: 0; }
 .header button { white-space: nowrap; flex-shrink: 0; }
+/* no celular o título e o "Ver resumo" empilham: o cabeçalho cresce com eles (a altura da Base é um mínimo) e o X fica alinhado ao título */
+@media (max-width: 767px) {
+  .header > header { height: auto; min-height: 3.75rem; padding-block: var(--spacing-md) var(--spacing-xs); }
+  .header > header > div { height: auto; align-items: flex-start; }
+  .header > header > div > div:first-child { height: auto; align-items: flex-start; }
+  .titulos .modelo { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+.titulos { display: flex; flex-direction: column; min-width: 0; }
 .modelo { font: var(--text-subtitle-m); color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* "Ver resumo" só onde o resumo não aparece ao lado */
-@media (min-width: 1024px) { .verResumo { display: none; } }
+/* "Ver resumo" só onde o resumo não aparece ao lado: no celular, abaixo do título; no tablet, à direita */
+.verResumo { display: none; }
+.verResumoCelular { align-self: flex-start; margin-inline-start: calc(-1 * var(--control-padding-x-sm, var(--spacing-sm))); }
+@media (min-width: 768px) and (max-width: 1023px) { .verResumo { display: block; } }
+@media (min-width: 768px) { .verResumoCelular { display: none; } }
 @media (max-width: 479px)  { .header { --control-padding-x-md: var(--spacing-md); } }
 
 /* ─── Layout: formulário no centro, resumo numa sidebar à direita (desktop) ─── */
@@ -23,6 +34,8 @@
 @media (min-width: 768px)  { .main { padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-3xl); } }
 @media (min-width: 1024px) { .main { padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-4xl); } }
 /* O formulário fica centralizado na área da esquerda */
+/* com a barra de navegação fixa do celular, o fim do formulário não fica escondido atrás dela */
+@media (max-width: 767px) { .comNavegacao { padding-bottom: calc(var(--spacing-4xl) + var(--spacing-3xl)); } }
 .container { width: 100%; max-width: 52rem; margin-inline: auto; display: flex; flex-direction: column; gap: var(--spacing-xl); }
 .conteudo { min-width: 0; }
 
@@ -37,7 +50,9 @@
     top: 3.75rem;
     height: calc(100dvh - 3.75rem);
     overflow-y: auto;
-    padding: var(--spacing-xl) var(--spacing-lg);
+    padding: var(--spacing-xl) var(--spacing-lg) 0;
+    --bloco-gutter: var(--spacing-lg);
+    --bloco-fundo: var(--color-bg-surface);
     background: var(--color-bg-surface);
     border-left: var(--border-width-thin) solid var(--color-border-subtle);
   }
@@ -50,3 +65,19 @@
 
 /* Nas divisões da versão 2, o título da tela é a pergunta geral da divisão (no cabeçalho); o título de cada página fica abaixo, menor que ela e maior que os títulos de seção e que as perguntas dos campos */
 .conteudoDeDivisao h1 { font: var(--text-heading-6); letter-spacing: var(--text-heading-6-tracking); }
+
+/* celular com a barra de navegação: a tela não rola; só a área de conteúdo rola, entre o cabeçalho do contrato (em cima) e a barra (embaixo) */
+@media (max-width: 767px) {
+  .comBarraDeBaixo { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .comBarraDeBaixo .header { position: static; flex-shrink: 0; }
+  .comBarraDeBaixo .layout { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .comBarraDeBaixo .layout::-webkit-scrollbar { display: none; }
+}
+
+/* Resumo em tela estreita (celular e tablet): uma página que cobre a tela, com a seta para voltar ao preenchimento */
+.paginaResumo { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; flex-direction: column; background: var(--color-bg-default); overflow-y: auto; }
+.paginaResumoTopo { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-md); background: var(--color-bg-default); border-bottom: var(--border-width-thin) solid var(--color-border-subtle); }
+.paginaResumoTitulos { display: flex; flex-direction: column; min-width: 0; }
+.paginaResumoCorpo { display: flex; flex-direction: column; gap: var(--spacing-lg); width: 100%; max-width: 40rem; margin-inline: auto; padding: var(--spacing-lg) var(--spacing-md) 0; --bloco-gutter: var(--spacing-md); --bloco-fundo: var(--color-bg-default); flex: 1; }
+@media (min-width: 768px) { .paginaResumoTopo { padding-inline: var(--spacing-lg); } .paginaResumoCorpo { padding-inline: var(--spacing-lg); --bloco-gutter: var(--spacing-lg); } }
+@media (min-width: 1024px) { .paginaResumo { display: none; } }

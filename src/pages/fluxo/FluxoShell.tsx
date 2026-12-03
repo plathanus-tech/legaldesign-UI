@@ -1,8 +1,9 @@
-import { ReactNode, useContext, useState } from 'react';
-import { Eye, X } from 'lucide-react';
+import { ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Eye, X } from 'lucide-react';
 import { AppHeader, Button, Dialog } from '../../index';
 import { cx } from '../../utils/cx';
 import { ResumoArvore, type ResumoGrupo } from './ResumoArvore';
+import { ContinuarDepois } from './ContinuarDepois';
 import { StepperFluxo } from './StepperFluxo';
 import { VersaoDoFluxoContext } from './versao';
 import styles from './FluxoShell.module.css';
@@ -39,6 +40,15 @@ export function FluxoShell({ modelo, etapa, pagina, resumo: resumoDaTela, onSair
   const versao = useContext(VersaoDoFluxoContext);
   const resumo = versao?.agruparResumo ? versao.agruparResumo(resumoDaTela, versao.etapaDoResumo ?? versao.cabecalho?.indice ?? versao.posicao?.etapa) : resumoDaTela;
   const [resumoAberto, setResumoAberto] = useState(false);
+  const voltarRef = useRef<HTMLDivElement>(null);
+  // o resumo em tela estreita é uma página (cobre a tela, com seta para voltar); o formulário continua montado por baixo, sem perder o que foi digitado
+  useEffect(() => {
+    if (!resumoAberto) return;
+    voltarRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setResumoAberto(false); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [resumoAberto]);
   const preenchidas = resumo.reduce((n, g) => n + g.itens.length, 0);
   const [saidaAberta, setSaidaAberta] = useState(false);
   // fecha o painel antes (ele devolve o foco ao botão que o abriu) e só então leva ao item
@@ -50,14 +60,22 @@ export function FluxoShell({ modelo, etapa, pagina, resumo: resumoDaTela, onSair
   };
 
   return (
-    <div className={styles.page}>
+    <div className={cx(styles.page, !!versao?.navegacao && styles.comBarraDeBaixo)}>
       <div className={styles.header}>
         <AppHeader
           align="start"
           logo={
             <>
               <Button variant="ghost" iconOnly iconLeft={<X size={24} />} aria-label="Sair do preenchimento" onClick={tentarSair} />
-              <span className={styles.modelo}>{versao?.modelo ?? modelo}</span>
+              <span className={styles.titulos}>
+                <span className={styles.modelo}>{versao?.modelo ?? modelo}</span>
+                {/* celular: o "Ver resumo" fica abaixo do título; em tablet vai à direita (veja `actions`) */}
+                {resumoLateral && (
+                  <span className={styles.verResumoCelular}>
+                    <Button variant="ghost" size="sm" iconLeft={<Eye size={16} />} onClick={() => setResumoAberto(true)}>Ver resumo{preenchidas > 0 ? ` (${preenchidas})` : ''}</Button>
+                  </span>
+                )}
+              </span>
             </>
           }
           actions={
@@ -71,7 +89,7 @@ export function FluxoShell({ modelo, etapa, pagina, resumo: resumoDaTela, onSair
       </div>
 
       <div className={cx(styles.layout, !resumoLateral && styles.semLateral)}>
-        <main className={styles.main}>
+        <main className={cx(styles.main, !!versao?.navegacao && styles.comNavegacao)}>
           <div className={styles.container}>
             <StepperFluxo etapa={etapa} pagina={pagina?.atual} />
 
@@ -87,10 +105,13 @@ export function FluxoShell({ modelo, etapa, pagina, resumo: resumoDaTela, onSair
                 {preenchidas === 0 ? 'O que você escolhe aparece aqui.' : `${preenchidas} ${preenchidas === 1 ? 'informação preenchida' : 'informações preenchidas'}`}
               </p>
             </div>
-            <ResumoArvore grupos={resumo} onIr={ir} />
+            <ResumoArvore grupos={resumo} onIr={ir} tituloLeva={!!versao} />
+            {versao && <ContinuarDepois />}
           </aside>
         )}
       </div>
+
+      {versao?.navegacao}
 
       <Dialog
         open={saidaAberta}
@@ -106,15 +127,21 @@ export function FluxoShell({ modelo, etapa, pagina, resumo: resumoDaTela, onSair
         }
       />
 
-      <Dialog
-        open={resumoAberto}
-        onClose={() => setResumoAberto(false)}
-        title="Seu resumo"
-        subtitle={preenchidas === 0 ? 'O que você escolher aparece aqui.' : 'O que você já escolheu.'}
-        size="md"
-      >
-        <ResumoArvore grupos={resumo} onIr={ir} />
-      </Dialog>
+      {resumoAberto && (
+        <div className={styles.paginaResumo} role="region" aria-label="Seu resumo">
+          <div className={styles.paginaResumoTopo}>
+            <div ref={voltarRef}><Button variant="ghost" iconOnly iconLeft={<ArrowLeft size={24} />} aria-label="Voltar ao preenchimento" onClick={() => setResumoAberto(false)} /></div>
+            <div className={styles.paginaResumoTitulos}>
+              <h2 className={styles.lateralTitulo}>Seu resumo</h2>
+              <p className={styles.lateralSub}>{preenchidas === 0 ? 'O que você escolher aparece aqui.' : 'O que você já escolheu.'}</p>
+            </div>
+          </div>
+          <div className={styles.paginaResumoCorpo}>
+            <ResumoArvore grupos={resumo} onIr={ir} tituloLeva={!!versao} />
+            {versao && <ContinuarDepois />}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

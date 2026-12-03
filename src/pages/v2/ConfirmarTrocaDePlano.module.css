@@ -1,0 +1,8 @@
+/* Confirmação da troca de plano e o link que a abre. Só tokens. */
+.itens { margin: 0; padding-left: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-xs); font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
+
+.linha { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2xs); margin-top: var(--spacing-xs); }
+.texto { margin: 0; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
+.link { display: inline-flex; align-items: center; gap: var(--spacing-xs); margin: 0; padding: var(--spacing-xs) 0; border: 0; background: none; cursor: pointer; text-align: left; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-heading); color: var(--color-text-brand); }
+.link:hover { text-decoration: underline; text-underline-offset: var(--spacing-2xs); }
+.link:focus-visible { outline: var(--border-width-medium) solid var(--color-border-focus); outline-offset: var(--spacing-2xs); border-radius: var(--radius-sm); }

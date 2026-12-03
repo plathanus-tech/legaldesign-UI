@@ -1,0 +1,33 @@
+/* Barra de navegação do celular (versão 2): as páginas da divisão em cima e as divisões embaixo. Só tokens. */
+.barra { display: none; }
+
+@media (max-width: 767px) {
+  .barra { display: flex; flex-direction: column; position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-sticky); background: var(--color-bg-surface); border-top: var(--border-width-thin) solid var(--color-border-subtle); padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* páginas da divisão atual: uma fileira que rola de lado. Preenchida = check na cor da marca; falta preencher = círculo tracejado e cor suave; atual = cheia */
+.paginasWrap { position: relative; }
+.paginas { display: flex; justify-content: safe center; gap: var(--spacing-xs); padding: var(--spacing-sm) var(--spacing-md); overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none; }
+.paginas:active { cursor: grabbing; }
+.paginas::-webkit-scrollbar { display: none; }
+.pagina { flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--spacing-xs); margin: 0; padding: var(--spacing-xs) var(--spacing-md); border: 0; border-radius: var(--radius-pill); background: var(--color-bg-subtle); cursor: pointer; white-space: nowrap; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); font-weight: var(--font-weight-label); color: var(--color-text-tertiary); }
+/* a área de toque da pílula passa de 28px para 44px de altura, sem mudar o visual: a extensão usa o respiro da fileira */
+.pagina { position: relative; }
+.pagina::after { content: ''; position: absolute; inset: calc(-1 * var(--spacing-sm)) 0; }
+.pagina svg { flex-shrink: 0; }
+.paginaFeita { background: var(--color-bg-brand); color: var(--color-text-brand); }
+.paginaAtiva { background: var(--color-action-primary); color: var(--color-text-inverse); }
+.somenteLeitura { position: absolute; width: 0; height: 0; overflow: hidden; }
+.pagina:focus-visible, .divisao:focus-visible { outline: var(--border-width-medium) solid var(--color-border-focus); outline-offset: calc(-1 * var(--spacing-2xs)); }
+
+/* divisões: ícone e uma palavra; a atual leva uma barra em cima e a cor da marca */
+.divisoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.divisao { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-2xs); margin: 0; padding: var(--spacing-sm) var(--spacing-2xs); border: 0; background: none; cursor: pointer; font: var(--text-caption-m); letter-spacing: var(--text-caption-m-tracking); font-weight: var(--font-weight-label); color: var(--color-text-secondary); }
+.divisaoAtiva { background: var(--color-bg-brand); color: var(--color-text-brand); }
+.divisaoAtiva::before { content: ''; position: absolute; inset-inline: 0; top: calc(-1 * var(--border-width-thin)); height: var(--spacing-2xs); background: var(--color-action-primary); }
+
+/* degradê nas bordas da fileira: só aparece do lado em que ainda há páginas escondidas */
+.degrade { position: absolute; top: 0; bottom: 0; width: var(--spacing-lg); pointer-events: none; opacity: 0; transition: opacity var(--transition-fast); }
+.degradeVisivel { opacity: 1; }
+.degradeEsquerda { left: 0; background: linear-gradient(to right, var(--color-bg-surface), transparent); }
+.degradeDireita { right: 0; background: linear-gradient(to left, var(--color-bg-surface), transparent); }

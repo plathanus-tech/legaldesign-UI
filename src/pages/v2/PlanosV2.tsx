@@ -23,7 +23,12 @@ function PlanoCard({ plano, onEscolher }: { plano: Plano; onEscolher?: (plano: P
       </header>
 
       <ul className={estilos.beneficios}>
-        {plano.beneficios.map(b => <li key={b}>{b}</li>)}
+        {plano.beneficios.map(b => (
+          <li key={b}>
+            <Check size={16} aria-hidden="true" />
+            <span>{b}</span>
+          </li>
+        ))}
       </ul>
 
       <div className={estilos.decisao}>
@@ -45,7 +50,7 @@ function PlanoCard({ plano, onEscolher }: { plano: Plano; onEscolher?: (plano: P
  * A escolha do plano, na tela inicial da versão 2: dois cards lado a lado, com a mesma estrutura (identificação, nome, frase, benefícios,
  * preço inicial e botão), para a pessoa comparar de relance. Os dois têm o mesmo visual: sem bordas nem fundos de cor. Os preços de cada estilo
  * ficam para a etapa de estilo e pagamento. A data de atualização do modelo e a base legal ficam abaixo, num só lugar, para os dois.
- * Sem ilustração nem ícones nos cards. Empilham no celular.
+ * Os benefícios levam um check na cor da marca. Sem ilustração nos cards. Empilham no celular.
  */
 export function PlanosV2({ onEscolher, atualizadoEm = ATUALIZADO_EM_PADRAO, atualizacao = null }: PlanosV2Props) {
   return (

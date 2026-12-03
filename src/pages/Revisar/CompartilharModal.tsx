@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, Copy, Mail, PencilLine, Share2 } from 'lucide-react';
 import { Button, Dialog, Feedback } from '../../index';
 import { AvisoFlutuante, type AvisoFlutuanteDados } from '../fluxo/AvisoFlutuante';
+import { CelularParaLinkModal } from '../fluxo/CelularParaLinkModal';
 import { LINK_EXEMPLO } from '../fluxo/contato';
 import { dataFinal, PRAZO_DO_RESUMO } from '../fluxo/dias';
 import { WhatsAppIcone } from '../fluxo/WhatsAppIcone';
@@ -32,6 +33,9 @@ export interface CompartilharModalProps {
  */
 export function CompartilharModal({ open, onClose, diasRestantes = PRAZO_DO_RESUMO }: CompartilharModalProps) {
   const [aviso, setAviso] = useState<AvisoFlutuanteDados | null>(null);
+  // "Copiar link para editar" pede o celular antes: o modal de compartilhar dá lugar ao do celular e, ao cancelar, volta
+  const [pedindoCelular, setPedindoCelular] = useState(false);
+  useEffect(() => { if (!open) setPedindoCelular(false); }, [open]);
 
   const copiar = async (link: string) => {
     try { await navigator.clipboard.writeText(link); } catch { /* sem permissão: a pessoa pode copiar o link à mão */ }
@@ -43,7 +47,7 @@ export function CompartilharModal({ open, onClose, diasRestantes = PRAZO_DO_RESU
   return (
     <>
       <Dialog
-        open={open} onClose={onClose} size="md" sheet
+        open={open && !pedindoCelular} onClose={onClose} size="md"
         title="Compartilhe o resumo"
         subtitle="Envie para outra pessoa conferir ou guarde um link para continuar editando depois."
       >
@@ -66,14 +70,23 @@ export function CompartilharModal({ open, onClose, diasRestantes = PRAZO_DO_RESU
 
           <section className={styles.grupo} aria-labelledby="comp-editar">
             <h3 id="comp-editar" className={styles.h3}><PencilLine size={16} aria-hidden="true" />Continuar editando depois</h3>
-            <p className={styles.ajuda}>Guarde este link para voltar ao preenchimento de onde parou. Ele permite editar as informações.</p>
+            <p className={styles.ajuda}>Guarde este link para voltar ao preenchimento de onde parou. Ele permite editar as informações e, ao abrir, a pessoa confirma o celular dela com um código.</p>
             <div className={styles.botoes}>
-              <Button variant="secondary" iconLeft={<Copy size={20} />} onClick={() => copiar(LINK_EXEMPLO)}>Copiar link para editar</Button>
+              <Button variant="secondary" iconLeft={<Copy size={20} />} onClick={() => setPedindoCelular(true)}>Copiar link para editar</Button>
             </div>
             <p className={styles.apoio}>Não compartilhe este link: ele permite editar as informações do contrato.</p>
           </section>
         </div>
       </Dialog>
+      <CelularParaLinkModal
+        open={open && pedindoCelular}
+        onClose={() => setPedindoCelular(false)}
+        onConfirmar={async () => {
+          await copiar(LINK_EXEMPLO);
+          setPedindoCelular(false);
+          onClose();
+        }}
+      />
       {/* "Link copiado." flutua no alto, centralizado, e some depois de alguns segundos */}
       <AvisoFlutuante aviso={aviso} />
     </>

@@ -14,6 +14,8 @@
 .destaque { color: var(--color-text-brand); white-space: nowrap; }
 .lead { margin: 0; max-width: 34rem; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
 .acoes { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); padding-top: var(--spacing-xs); }
+/* celular: o botão ocupa toda a largura, dentro do respiro da tela */
+@media (max-width: 767px) { .acoes { align-self: stretch; } .acoes > button { width: 100%; } }
 
 /* Os três fatos, como na v1 (sem caixa), com o ícone na cor da marca */
 .pilares { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); }

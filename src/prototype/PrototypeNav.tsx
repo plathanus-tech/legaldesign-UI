@@ -1,6 +1,6 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, ExternalLink, GitBranch, MessageSquareCode, Monitor, Route, Search, Smartphone, Tablet, X,
+  ChevronLeft, ChevronRight, ExternalLink, GitBranch, Info, MessageSquareCode, Monitor, Route, Search, Smartphone, Tablet, X,
 } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { journeys, type FlowNode, type Journey, type ScreenNode } from './config';
@@ -10,6 +10,8 @@ import { marcadoresDaTela, mostrarNotasNoQuadro, notasDaTela } from './notasNoQu
 import styles from './PrototypeNav.module.css';
 
 type Device = 'desktop' | 'tablet' | 'mobile';
+/** Zoom da prévia do celular: "ajustar" mostra o celular inteiro na tela (menor que o real); "real" mostra no tamanho que a pessoa vê (100%). */
+type Zoom = 'ajustar' | 'real';
 type Versao = 'v1' | 'v2';
 /** As versões do fluxo de preenchimento que o navegador mostra. A versão 1 é a original; a 2 agrupa as perguntas por Partes, Imóvel, Valores envolvidos e Últimos pontos. */
 const VERSOES: Array<{ id: Versao; label: string; journeys: Journey[] }> = [
@@ -42,10 +44,25 @@ function flatten(lista: Journey[]): Entry[] {
   return out;
 }
 
-function load(): { open: string[]; collapsed: boolean; device: Device; versao: Versao } {
-  const base = { open: [] as string[], collapsed: false, device: 'desktop' as Device, versao: 'v1' as Versao };
+function load(): { open: string[]; collapsed: boolean; device: Device; versao: Versao; zoom: Zoom } {
+  const base = { open: [] as string[], collapsed: false, device: 'desktop' as Device, versao: 'v1' as Versao, zoom: 'ajustar' as Zoom };
   try { return { ...base, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') }; }
   catch { return base; }
+}
+
+/**
+ * No celular do protótipo, a tela não mostra a barra de rolagem clássica do computador (que come 24px da largura e deixa uma faixa branca
+ * ao lado do conteúdo): a rolagem continua, só sem a barra. Só funciona quando o quadro é do mesmo endereço (o caso do Storybook e do /sistema).
+ */
+function esconderBarrasDeRolagem(quadro: HTMLIFrameElement | null) {
+  try {
+    const doc = quadro?.contentDocument;
+    if (!doc?.head || doc.getElementById('pn-sem-barras')) return;
+    const estilo = doc.createElement('style');
+    estilo.id = 'pn-sem-barras';
+    estilo.textContent = 'html, body { scrollbar-width: none; } *::-webkit-scrollbar { display: none; }';
+    doc.head.appendChild(estilo);
+  } catch { /* quadro de outro endereço: deixa como está */ }
 }
 
 /** URL da story renderizada sozinha (sem o chrome do Storybook). Dentro do Storybook é relativa ao iframe.html atual; no app "sistema" aponta para o Storybook publicado (VITE_STORYBOOK_URL). */
@@ -63,6 +80,10 @@ export function PrototypeNav() {
   const entries = useMemo(() => flatten(lista), [lista]);
   const firstReady = entries.find(e => e.storyId);
   const [device, setDevice] = useState<Device>(saved.device);
+  const [zoom, setZoom] = useState<Zoom>(saved.zoom === 'real' ? 'real' : 'ajustar');
+  // escala do celular quando ele é ajustado à tela: cabe inteiro na altura que sobra, nunca passa de 100%
+  const area = useRef<HTMLDivElement>(null);
+  const [escala, setEscala] = useState(1);
   const [collapsed, setCollapsed] = useState(saved.collapsed);
   const [open, setOpen] = useState<string[]>(
     saved.open.length ? saved.open : lista.flatMap(j => [j.id, ...j.items.filter(isFlow).map(f => f.id)]),
@@ -90,8 +111,24 @@ export function PrototypeNav() {
   useEffect(() => { if (!verNotas || !notasDestaTela.some(n => n.id === notaAberta)) setNotaAberta(null); }, [verNotas, notasDestaTela, notaAberta]);
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, collapsed, device, versao })); } catch { /* sem storage */ }
-  }, [open, collapsed, device, versao]);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, collapsed, device, versao, zoom })); } catch { /* sem storage */ }
+  }, [open, collapsed, device, versao, zoom]);
+
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el || device !== 'mobile' || zoom !== 'ajustar') { setEscala(1); return; }
+    const calcular = () => {
+      const quadroEl = el.querySelector<HTMLElement>('iframe');
+      if (!quadroEl) return;
+      const cs = getComputedStyle(el);
+      const livre = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      setEscala(Math.max(0.3, Math.min(1, livre / quadroEl.offsetHeight)));
+    };
+    calcular();
+    const ob = new ResizeObserver(calcular);
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, [device, zoom, src]);
 
   // trocar de versão abre o mapa dela e a primeira tela pronta; a versão 1 e a 2 não compartilham telas de preenchimento
   const trocarVersao = (nova: Versao) => {
@@ -243,6 +280,17 @@ export function PrototypeNav() {
       <main className={styles.viewport}>
         <div className={styles.topbar}>
           <span className={styles.current}>{current ? `${current.trail} / ${current.label}` : '-'}</span>
+          {device === 'mobile' && (
+            <div className={styles.zoom}>
+              <div className={styles.zoomSwitch} role="group" aria-label="Zoom da prévia do celular">
+                <button type="button" className={cx(styles.notasBtn, zoom === 'ajustar' && styles.notasBtnActive)} aria-pressed={zoom === 'ajustar'} onClick={() => setZoom('ajustar')}>Ajustar à tela</button>
+                <button type="button" className={cx(styles.notasBtn, zoom === 'real' && styles.notasBtnActive)} aria-pressed={zoom === 'real'} onClick={() => setZoom('real')}>100%</button>
+              </div>
+              {zoom === 'ajustar' && (
+                <span className={styles.zoomAviso} role="status"><Info size={12} aria-hidden="true" /> {Math.round(escala * 100)}% · não é o tamanho real</span>
+              )}
+            </div>
+          )}
           <div className={styles.notasSwitch} role="group" aria-label="Notas para desenvolvimento">
             <button type="button" className={cx(styles.notasBtn, !verNotas && styles.notasBtnActive)} aria-pressed={!verNotas} onClick={() => setVerNotas(false)}>Ocultar notas</button>
             <button type="button" className={cx(styles.notasBtn, verNotas && styles.notasBtnActive)} aria-pressed={verNotas} onClick={() => setVerNotas(true)}>
@@ -255,9 +303,13 @@ export function PrototypeNav() {
             </a>
           )}
         </div>
-        <div className={styles.frameWrap} data-device={device}>
+        <div ref={area} className={styles.frameWrap} data-device={device}>
           {src
-            ? <iframe key={`${src}-${device}`} ref={quadro} className={styles.frame} title="Prévia da tela" src={src} onLoad={() => setQuadroCarregado(n => n + 1)} />
+            ? (
+              <div className={styles.escala} style={{ '--escala': escala } as CSSProperties}>
+                <iframe key={`${src}-${device}`} ref={quadro} className={styles.frame} title="Prévia da tela" src={src} onLoad={() => { if (device === 'mobile') esconderBarrasDeRolagem(quadro.current); setQuadroCarregado(n => n + 1); }} />
+              </div>
+            )
             : <p className={styles.empty}>Escolha uma tela no menu.</p>}
         </div>
         {verNotas && notaAtual && (

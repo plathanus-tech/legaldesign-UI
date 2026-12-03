@@ -28,6 +28,8 @@ export const TELAS_V2 = {
   'ultimos/pontos': 'telas-v2-4-últimos-pontos--ultimos-pontos',
   'ultimos/resumo': 'telas-v2-4-últimos-pontos--resumo-dos-ultimos-pontos',
   revisar: 'telas-v2-5-revisar-pagar-e-baixar--resumo-do-contrato-v-2',
+  /** O mesmo resumo, já no Profissional (só para o protótipo: no produto é a mesma tela com o plano escolhido). */
+  revisarProfissional: 'telas-v2-5-revisar-pagar-e-baixar--resumo-do-contrato-v-2-profissional',
   estilo: 'telas-v2-5-revisar-pagar-e-baixar--estilo-logo-e-aceites',
   pagamento: 'telas-v2-5-revisar-pagar-e-baixar--pagamento-v-2',
   sucesso: 'telas-v2-5-revisar-pagar-e-baixar--sucesso-e-download-v-2',
@@ -73,9 +75,19 @@ const chaveDoItem = (item?: string): ChaveDaTela => {
 };
 
 /** O índice ao lado do formulário: leva à página do item clicado e ao campo dele. */
-export function irParaSecaoV2(_grupo: string, item?: string): void {
+export function irParaSecaoV2(grupo: string, item?: string): void {
+  if (!item) { irParaTela(chaveDoGrupo(grupo)); return; }
   pedirFoco(item);
   irParaTela(chaveDoItem(item));
+}
+
+/** O título de uma etapa ou página no índice leva à primeira tela dela, mesmo sem nada preenchido (assim dá para preencher fora de ordem). */
+function chaveDoGrupo(grupo: string): ChaveDaTela {
+  const id = grupo.replace(/^v2-/, '');
+  if (id === 'contrato') return 'antes/perguntas';
+  if ((ORDEM_DAS_ETAPAS as string[]).includes(id)) return `${id}/${PAGINAS_DA_ETAPA[id as EtapaV2][0]}` as ChaveDaTela;
+  const etapa = ORDEM_DAS_ETAPAS.find(e => PAGINAS_DA_ETAPA[e].includes(id));
+  return (etapa ? `${etapa}/${id}` : 'partes/locador') as ChaveDaTela;
 }
 
 /** O "Editar" de um resumo (da etapa ou final): leva à página do item e lembra de onde veio, para o "Salvar e voltar ao resumo". */

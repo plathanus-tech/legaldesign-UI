@@ -25,6 +25,8 @@ export interface VersaoDoFluxo {
   percentuaisDosProprietarios?: boolean;
   /** Pergunta, no cadastro do proprietário (pessoa), se ele é maior ou menor de 18 anos (versão 2). */
   perguntarIdade?: boolean;
+  /** Barra de navegação do celular (versão 2): fica fixa embaixo da tela e deixa um respiro no fim do formulário. */
+  navegacao?: ReactNode;
   /** Pede o e-mail e o celular (WhatsApp) de quem é proprietário ou de quem está alugando (versão 2). */
   pedirContato?: boolean;
   /** "Saiba mais" dos blocos do formulário da parte desta página (idade, representante, endereço), na versão 2. */
