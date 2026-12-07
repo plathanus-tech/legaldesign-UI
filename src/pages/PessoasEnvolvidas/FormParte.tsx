@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Building2, Download, FileUp, UserRound, Users, X } from 'lucide-react';
+import { Building2, Download, FileUp, UserRound, Users } from 'lucide-react';
 import { Button, Checkbox, Dialog, Dropdown, Feedback, Input } from '../../index';
 import { casadoEmComunhaoUniversal, conjugeComAlgo, conjugeObrigatorioPara, precisaAnuente, validarConjuge } from '../fluxo/anuencia';
 import { GrupoOpcoes, OpcaoCard } from '../fluxo/OpcaoCard';
@@ -20,7 +20,7 @@ export const PEDE_REGIME = (estadoCivil: string) => estadoCivil === 'Casado(a)' 
 /** Quem é a parte: proprietário (locador), inquilino (locatário) ou imobiliária/corretor (sempre empresa). */
 export type PapelParte = 'locador' | 'locatario' | 'imobiliaria' | 'fiador';
 
-type Campo = Exclude<keyof DadosLocador, 'conjuge'>;
+type Campo = Exclude<keyof DadosLocador, 'conjuge' | 'conjugeDe' | 'pid'>;
 export type Erros = Partial<Record<Campo, string>>;
 
 /** Campos que mudam quando o tipo (pessoa/empresa) muda; ficam guardados para voltar se a pessoa trocar de ideia. O endereço é comum aos dois. */
@@ -156,7 +156,6 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
   const [editando, setEditando] = useState<Set<string>>(new Set());
   const editar = (c: string) => setEditando(x => (x.has(c) ? x : new Set(x).add(c)));
   const sair = (c: string) => setEditando(x => { if (!x.has(c)) return x; const n = new Set(x); n.delete(c); return n; });
-  const [abriuConjuge, setAbriuConjuge] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null);
   const [importado, setImportado] = useState<DadosLocador[] | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -198,16 +197,15 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
   const tocar = (c: Campo) => { sair(c); setTocados(x => new Set(x).add(c)); };
 
   // Cônjuge anuente: fica dentro desta pessoa. Só abre sozinho quando o prazo exige; antes disso, só um aviso discreto e um botão.
-  const casado = pessoa && precisaAnuente(dados);
+  const casado = pessoa && precisaAnuente(dados, exigeAnuencia);
   const conjugeObrigatorio = conjugeObrigatorioPara(dados, exigeAnuencia);
-  const mostrarConjuge = casado && (conjugeObrigatorio || abriuConjuge || conjugeComAlgo(dados.conjuge));
+  // o card do cônjuge anuente sempre aparece para quem é casado(a) (e não está em comunhão universal): obrigatório com 120 meses ou mais, opcional abaixo disso
+  const mostrarConjuge = casado;
   const errosConjuge = validarConjuge(dados.conjuge);
   const validaConjuge = conjugeObrigatorio || conjugeComAlgo(dados.conjuge);
   const erroConjuge = (c: keyof DadosConjuge) => (validaConjuge && (tentou || tocadosConjuge.has(c)) && !editando.has(`conjuge-${c}`) ? errosConjuge[c] : undefined);
   const alterarConjuge = (c: keyof DadosConjuge, valor: string) => { editar(`conjuge-${c}`); onChange({ ...dados, conjuge: { ...(dados.conjuge ?? CONJUGE_VAZIO), [c]: valor } }); };
   const propsConjuge = (c: keyof DadosConjuge) => ({ error: erroConjuge(c), onBlur: () => { sair(`conjuge-${c}`); setTocadosConjuge(x => new Set(x).add(c)); } });
-  // só dá para tirar o cônjuge quando ele não é exigido pelo prazo; os dados digitados dele são apagados
-  const removerConjuge = () => { setAbriuConjuge(false); setTocadosConjuge(new Set()); onChange({ ...dados, conjuge: undefined }); };
   const idConjuge = foco ? `${foco}-conjuge` : undefined;
   const nomeDaPessoa = dados.nome.trim().split(/\s+/)[0] || 'esta pessoa';
   const campoProps = (c: Campo) => ({ error: erroDe(c), onBlur: () => tocar(c) });
@@ -268,6 +266,37 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
     }
   };
 
+  // o endereço fica no mesmo card dos dados pessoais, logo abaixo deles (e à vista desde o início, mesmo antes de escolher pessoa ou empresa)
+  const blocoEndereco = mostrarEndereco && (
+      <section className={styles.secao} aria-label="Endereço">
+        <h3 className={styles.h3}>{tituloEndereco}</h3>
+        <div className={styles.grade}>
+          <div {...caixa('cep')}>
+            <Input label="CEP" value={dados.cep} inputMode="numeric" autoComplete="off" placeholder="00000-000" helperText={ajudaCep} onChange={e => mudarCep(e.target.value)} {...campoProps('cep')} />
+          </div>
+          <div className={styles.cheio} {...caixa('logradouro')}>
+            <Input label="Rua ou avenida" value={dados.logradouro} autoComplete="off" onChange={e => alterar('logradouro', e.target.value)} {...campoProps('logradouro')} />
+          </div>
+          <div {...caixa('numero')}>
+            <Input label="Número" value={dados.numero} autoComplete="off" onChange={e => alterar('numero', e.target.value)} {...campoProps('numero')} />
+          </div>
+          <div>
+            <Input label="Complemento" optional value={dados.complemento} autoComplete="off" onChange={e => alterar('complemento', e.target.value)} />
+          </div>
+          <div {...caixa('bairro')}>
+            <Input label="Bairro" value={dados.bairro} autoComplete="off" onChange={e => alterar('bairro', e.target.value)} {...campoProps('bairro')} />
+          </div>
+          <div {...caixa('cidade')}>
+            <Input label="Cidade" value={dados.cidade} autoComplete="off" onChange={e => alterar('cidade', e.target.value)} {...campoProps('cidade')} />
+          </div>
+          <div {...caixa('uf')}>
+            <Dropdown label="Estado" options={UFS} value={dados.uf || undefined} onChange={v => { alterar('uf', v); tocar('uf'); }} error={erroDe('uf')} />
+          </div>
+        </div>
+        {saibaMaisDaParte?.endereco && <SaibaMais {...saibaMaisDaParte.endereco} />}
+      </section>
+  );
+
   return (
     <div className={styles.parte}>
       {arquivo && (
@@ -284,7 +313,7 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
         </>
       )}
 
-      {papel !== 'imobiliaria' && papel !== 'fiador' && (
+      {papel !== 'imobiliaria' && papel !== 'fiador' && dados.conjugeDe === undefined && (
         <div {...caixa('tipo')}>
           <GrupoOpcoes legenda={indice >= 2 ? (t.legenda ?? '').replace(/^O /, `O ${indice}º `) : (t.legenda ?? '')} colunas={2} curtas>
             <OpcaoCard name={`tipo-${papel}-${indice}`} value="pessoa" checked={pessoa} onChange={escolherTipo} icone={<UserRound />} titulo="Uma pessoa" descricao={t.cartaoPessoa} />
@@ -304,6 +333,8 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
           {saibaMaisDaParte?.idade && <SaibaMais {...saibaMaisDaParte.idade} />}
         </div>
       )}
+
+      {!tipo && blocoEndereco}
 
       {tipo && (
         <>
@@ -356,42 +387,15 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
                       <Dropdown label="Regime de bens" options={REGIMES} value={dados.regimeBens || undefined} onChange={v => { alterar('regimeBens', v); tocar('regimeBens'); }} error={erroDe('regimeBens')} />
                     </div>
                   )}
-                  {(papel === 'locador' || papel === 'locatario') && casadoEmComunhaoUniversal(dados) && (
+                  {(papel === 'locador' || papel === 'locatario') && casadoEmComunhaoUniversal(dados, exigeAnuencia) && (
                     <div className={styles.cheio}>
                       <p className={styles.notaConjuge}>Em comunhão universal de bens, o cônjuge também é {papel === 'locatario' ? 'quem está alugando' : 'proprietário'}. Ele entra como outra pessoa do contrato, com todos os dados.</p>
                     </div>
                   )}
                   {/* prazo de 10 anos ou mais (já respondido nas perguntas do começo): avisa desde já por que o cônjuge será obrigatório */}
-                  {exigeAnuencia && !casado && !casadoEmComunhaoUniversal(dados) && (papel === 'locador' || papel === 'locatario') && (
+                  {exigeAnuencia && !casado && !casadoEmComunhaoUniversal(dados, exigeAnuencia) && (papel === 'locador' || papel === 'locatario') && (
                     <div className={styles.cheio}>
                       <p className={styles.notaConjuge}>Como o contrato tem prazo de 10 anos ou mais, quem é casado(a) precisa informar os dados do cônjuge. Ele assina como anuente, para autorizar o contrato.</p>
-                    </div>
-                  )}
-                  {casado && !conjugeObrigatorio && (
-                    <div className={styles.cheio}>
-                      <p className={styles.notaConjuge}>Se o contrato tiver prazo igual ou superior a 10 anos, poderá ser necessário informar os dados do cônjuge para a autorização do contrato.</p>
-                      {!mostrarConjuge && <div className={styles.acaoConjuge}><Button variant="ghost" onClick={() => setAbriuConjuge(true)}>Informar os dados do cônjuge agora</Button></div>}
-                    </div>
-                  )}
-                  {mostrarConjuge && (
-                    <div className={styles.cheio} data-foco={idConjuge} data-invalido={(['nome', 'documento', 'nacionalidade', 'profissao'] as const).some(c => erroConjuge(c)) ? 'true' : undefined}>
-                      <div className={styles.conjuge} role="group" aria-label={`Cônjuge anuente de ${nomeDaPessoa}`}>
-                        <div className={styles.conjugeTopo}>
-                          <h3 className={styles.h3}>Cônjuge anuente de {nomeDaPessoa}</h3>
-                          {!conjugeObrigatorio && <Button variant="ghost" size="sm" className={styles.botaoRemover} iconLeft={<X size={16} />} onClick={removerConjuge}>Remover cônjuge</Button>}
-                        </div>
-                        <p className={styles.notaConjuge}>
-                          {conjugeObrigatorio
-                            ? 'Como o contrato tem prazo de 10 anos ou mais, precisamos dos dados do cônjuge para a autorização do contrato. Ele assina como anuente, não como proprietário nem como quem está alugando.'
-                            : 'O cônjuge assina como anuente, para autorizar o contrato. Ele não é proprietário nem quem está alugando.'}
-                        </p>
-                        <div className={styles.grade}>
-                          <div className={styles.cheio}><Input label="Nome completo do cônjuge" value={dados.conjuge?.nome ?? ''} autoComplete="off" onChange={e => alterarConjuge('nome', e.target.value)} {...propsConjuge('nome')} /></div>
-                          <Input label="CPF do cônjuge" value={dados.conjuge?.documento ?? ''} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" onChange={e => alterarConjuge('documento', formatarCpf(e.target.value))} {...propsConjuge('documento')} />
-                          <Input label="Nacionalidade" value={dados.conjuge?.nacionalidade ?? ''} autoComplete="off" onChange={e => alterarConjuge('nacionalidade', e.target.value)} {...propsConjuge('nacionalidade')} />
-                          <Input label="Profissão" value={dados.conjuge?.profissao ?? ''} autoComplete="off" onChange={e => alterarConjuge('profissao', e.target.value)} {...propsConjuge('profissao')} />
-                        </div>
-                      </div>
                     </div>
                   )}
                 </>
@@ -399,9 +403,11 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
             </div>
           </section>
 
+          {blocoEndereco}
+
           {menor && (
             <section className={styles.secao} aria-label="Quem responde pelo proprietário">
-              <h2 className={styles.h2}>Quem responde por ele?</h2>
+              <h3 className={styles.h3}>Quem responde por ele?</h3>
               <div className={styles.grade}>
                 <div className={styles.cheio} {...caixa('representanteQuem')}>
                   <Dropdown label="Representante legal" options={opcoes('Mãe', 'Pai', 'Tutor(a)')} value={dados.representanteQuem || undefined} onChange={v => { alterar('representanteQuem', v); tocar('representanteQuem'); }} error={erroDe('representanteQuem')} />
@@ -431,7 +437,7 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
       {/* versão 2: por onde chegam os avisos do contrato (com o proprietário menor de idade, são os do representante legal) */}
       {pedeContato && tipo && (
         <section className={styles.secao} aria-label="Contato" data-foco={foco ? `${foco}-contato` : undefined}>
-          <h2 className={styles.h2}>Por onde chegam os avisos?</h2>
+          <h3 className={styles.h3}>Por onde chegam os avisos?</h3>
           <div className={styles.grade}>
             <div {...caixa('email')}>
               <Input label="E-mail" type="email" value={dados.email ?? ''} inputMode="email" autoComplete="email" placeholder="nome@email.com" helperText={menor ? 'Do representante legal. Os avisos do contrato chegam por aqui' : 'Os avisos do contrato chegam por aqui'} onChange={e => alterar('email', e.target.value)} {...campoProps('email')} />
@@ -443,35 +449,26 @@ export function FormParte({ papel, indice = 1, dados, onChange, tentou, foco, ar
         </section>
       )}
 
-      {/* o endereço e o salvar ficam à vista desde o início, mesmo antes de escolher pessoa ou empresa */}
-      {mostrarEndereco && (
-          <section className={styles.secao} aria-label="Endereço">
-            <h2 className={styles.h2}>{tituloEndereco}</h2>
-            <div className={styles.grade}>
-              <div {...caixa('cep')}>
-                <Input label="CEP" value={dados.cep} inputMode="numeric" autoComplete="off" placeholder="00000-000" helperText={ajudaCep} onChange={e => mudarCep(e.target.value)} {...campoProps('cep')} />
-              </div>
-              <div className={styles.cheio} {...caixa('logradouro')}>
-                <Input label="Rua ou avenida" value={dados.logradouro} autoComplete="off" onChange={e => alterar('logradouro', e.target.value)} {...campoProps('logradouro')} />
-              </div>
-              <div {...caixa('numero')}>
-                <Input label="Número" value={dados.numero} autoComplete="off" onChange={e => alterar('numero', e.target.value)} {...campoProps('numero')} />
-              </div>
-              <div>
-                <Input label="Complemento" optional value={dados.complemento} autoComplete="off" onChange={e => alterar('complemento', e.target.value)} />
-              </div>
-              <div {...caixa('bairro')}>
-                <Input label="Bairro" value={dados.bairro} autoComplete="off" onChange={e => alterar('bairro', e.target.value)} {...campoProps('bairro')} />
-              </div>
-              <div {...caixa('cidade')}>
-                <Input label="Cidade" value={dados.cidade} autoComplete="off" onChange={e => alterar('cidade', e.target.value)} {...campoProps('cidade')} />
-              </div>
-              <div {...caixa('uf')}>
-                <Dropdown label="Estado" options={UFS} value={dados.uf || undefined} onChange={v => { alterar('uf', v); tocar('uf'); }} error={erroDe('uf')} />
-              </div>
-            </div>
-            {saibaMaisDaParte?.endereco && <SaibaMais {...saibaMaisDaParte.endereco} />}
-          </section>
+      {/* cônjuge anuente: card separado, com os dados dele; o endereço da pessoa fica no card dela */}
+      {pessoa && !corretor && mostrarConjuge && (
+        <section className={styles.secao} aria-label={`Cônjuge anuente de ${nomeDaPessoa}`}>
+                {mostrarConjuge && (
+                  <div className={styles.cheio} data-foco={idConjuge} data-invalido={(['nome', 'documento', 'nacionalidade', 'profissao'] as const).some(c => erroConjuge(c)) ? 'true' : undefined}>
+                    <div className={styles.conjuge} role="group" aria-label={`Cônjuge anuente de ${nomeDaPessoa}`}>
+                      <div className={styles.conjugeTopo}>
+                        <h3 className={styles.h3}>Cônjuge anuente de {nomeDaPessoa}</h3>
+                      </div>
+                      <div className={styles.grade}>
+                        <div className={styles.cheio}><Input label="Nome completo do cônjuge" value={dados.conjuge?.nome ?? ''} autoComplete="off" onChange={e => alterarConjuge('nome', e.target.value)} {...propsConjuge('nome')} /></div>
+                        <Input label="CPF do cônjuge" value={dados.conjuge?.documento ?? ''} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" onChange={e => alterarConjuge('documento', formatarCpf(e.target.value))} {...propsConjuge('documento')} />
+                        <Input label="Nacionalidade" value={dados.conjuge?.nacionalidade ?? ''} autoComplete="off" onChange={e => alterarConjuge('nacionalidade', e.target.value)} {...propsConjuge('nacionalidade')} />
+                        <Input label="Profissão" value={dados.conjuge?.profissao ?? ''} autoComplete="off" onChange={e => alterarConjuge('profissao', e.target.value)} {...propsConjuge('profissao')} />
+                      </div>
+                      {(conjugeObrigatorio ? saibaMaisDaParte?.conjuge : saibaMaisDaParte?.conjugeOpcional) && <SaibaMais {...(conjugeObrigatorio ? saibaMaisDaParte!.conjuge : saibaMaisDaParte!.conjugeOpcional)} />}
+                    </div>
+                  </div>
+                )}
+        </section>
       )}
 
       {arquivo && !semSalvar && <SalvarDados papel={papel} dados={dados} />}

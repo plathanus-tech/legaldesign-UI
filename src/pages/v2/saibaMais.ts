@@ -104,8 +104,48 @@ export const SAIBA_MAIS_DAS_PARTES: Record<string, Record<string, SaibaMaisDados
       paragrafos: ['Os dados de qualificação completos garantem validade jurídica para notificações, cobranças e eventual registro do contrato.'],
       baseLegal: 'Lei 8.245/1991, art. 3º e art. 58.',
     },
+    conjuge: {
+      titulo: 'Cônjuge anuente',
+      paragrafos: ['Quando o contrato dura 10 anos (120 meses) ou mais, quem é casado(a) ou vive em união estável precisa da concordância do cônjuge. Ele assina como anuente: autoriza o contrato, mas não é proprietário nem quem está alugando.', 'Na comunhão universal de bens, o cônjuge também é proprietário e entra como outra pessoa do contrato, com todos os dados. Sem a concordância, o cônjuge não é obrigado a respeitar o prazo que passar de 10 anos.'],
+      baseLegal: 'Lei 8.245/1991, art. 3º, caput e parágrafo único.',
+    },
+    conjugeOpcional: {
+      titulo: 'Cônjuge anuente',
+      paragrafos: ['O cônjuge anuente é quem concorda com o contrato, sem ser proprietário nem quem está alugando. A lei só exige essa concordância quando o contrato dura 10 anos (120 meses) ou mais. Como o prazo deste contrato é menor, informar os dados dele é opcional.', 'Se preferir, você pode preencher agora: o contrato já sai com a autorização prevista, e você evita ter de voltar se o prazo mudar.'],
+      baseLegal: 'Lei 8.245/1991, art. 3º, caput e parágrafo único.',
+    },
+    conjugeParte: {
+      titulo: 'Cônjuge em comunhão universal',
+      paragrafos: ['Na comunhão universal, os bens de quem é casado(a) pertencem aos dois. Por isso, o cônjuge também é proprietário, e entra no contrato como outra pessoa, com todos os dados.', 'A ficha já vem como pessoa, com o estado civil e o endereço da primeira pessoa. Você pode alterar o endereço, e ela não pode ser removida enquanto o regime for esse.'],
+      baseLegal: 'Código Civil, arts. 1.667 a 1.671.',
+    },
+    adicionar: {
+      titulo: 'Mais de um proprietário',
+      paragrafos: ['Confira a matrícula do imóvel: se ela tiver mais de um proprietário, todos precisam estar no contrato. Adicione cada um aqui; pode ser o cônjuge ou qualquer outra pessoa.', 'Quando o imóvel tem mais de um dono, a assinatura de todos evita que o contrato seja questionado depois.'],
+      baseLegal: 'Código Civil, arts. 1.314 e 1.323.',
+    },
   },
   locatario: {
+    conjuge: {
+      titulo: 'Cônjuge anuente',
+      paragrafos: ['Quando o contrato dura 10 anos (120 meses) ou mais, quem é casado(a) ou vive em união estável precisa da concordância do cônjuge. Ele assina como anuente: autoriza o contrato, mas não é quem está alugando.', 'Na comunhão universal de bens, o cônjuge também é quem está alugando e entra como outra pessoa do contrato, com todos os dados. Sem a concordância, o cônjuge não é obrigado a respeitar o prazo que passar de 10 anos.'],
+      baseLegal: 'Lei 8.245/1991, art. 3º, caput e parágrafo único.',
+    },
+    conjugeOpcional: {
+      titulo: 'Cônjuge anuente',
+      paragrafos: ['O cônjuge anuente é quem concorda com o contrato, sem ser quem está alugando. A lei só exige essa concordância quando o contrato dura 10 anos (120 meses) ou mais. Como o prazo deste contrato é menor, informar os dados dele é opcional.', 'Se preferir, você pode preencher agora: o contrato já sai com a autorização prevista, e você evita ter de voltar se o prazo mudar.'],
+      baseLegal: 'Lei 8.245/1991, art. 3º, caput e parágrafo único.',
+    },
+    conjugeParte: {
+      titulo: 'Cônjuge em comunhão universal',
+      paragrafos: ['Na comunhão universal, os bens de quem é casado(a) pertencem aos dois. Por isso, o cônjuge também é quem está alugando, e entra no contrato como outra pessoa, com todos os dados.', 'A ficha já vem como pessoa, com o estado civil e o endereço da primeira pessoa. Você pode alterar o endereço, e ela não pode ser removida enquanto o regime for esse.'],
+      baseLegal: 'Código Civil, arts. 1.667 a 1.671.',
+    },
+    adicionar: {
+      titulo: 'Mais de uma pessoa alugando',
+      paragrafos: ['Se mais de uma pessoa vai alugar o imóvel, adicione cada uma aqui: todas assinam o contrato.', 'A escolha logo abaixo define se cada pessoa responde pelo valor total ou só pela sua parte. A responsabilidade pelo total só existe quando o contrato ou a lei a preveem.'],
+      baseLegal: 'Código Civil, arts. 264 e 265.',
+    },
     endereco: {
       titulo: 'Endereço',
       paragrafos: ['O endereço atual de quem está alugando serve para a qualificação inicial. Depois da entrega das chaves, as comunicações seguem para o imóvel alugado.'],

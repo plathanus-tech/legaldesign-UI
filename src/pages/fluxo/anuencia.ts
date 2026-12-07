@@ -6,8 +6,8 @@ import type { Contrato, DadosConjuge, DadosLocador, ParteResp } from './resposta
  * precisar do cônjuge como anuente (autoriza o contrato e assina à parte). A regra é verificada pessoa a pessoa: não se presume
  * que todas têm o mesmo estado civil.
  *
- * ATENÇÃO (validação jurídica): o prazo de corte, quais estados civis exigem a anuência (aqui, só "Casado(a)"; união estável e
- * regime de bens ficam de fora), se vale para locador e locatário, e a lista de campos do cônjuge são propostas. Nada disso foi
+ * ATENÇÃO (validação jurídica): o prazo de corte, quais estados civis exigem a anuência (aqui, Casado(a) e União estável, em qualquer
+ * regime de bens, a pedido do cliente), se vale para locador e locatário, e a lista de campos do cônjuge são propostas. Nada disso foi
  * validado.
  */
 export const PRAZO_ANUENCIA_MESES = 120;
@@ -24,11 +24,17 @@ export const estaCasado = (d: DadosLocador): boolean => d.tipo === 'pessoa' && d
  * (por exemplo, se vale também para a união estável e como fica nos demais regimes de comunhão).
  */
 export const REGIME_UNIVERSAL = 'Comunhão universal de bens';
-export const casadoEmComunhaoUniversal = (d: DadosLocador): boolean => estaCasado(d) && d.regimeBens === REGIME_UNIVERSAL;
-/** Quem pode precisar de um cônjuge anuente (por prazo): as pessoas casadas, menos as da comunhão universal, cujo cônjuge entra como parte. */
-export const precisaAnuente = (d: DadosLocador): boolean => estaCasado(d) && !casadoEmComunhaoUniversal(d);
+/** Casado(a) ou em união estável: quem tem cônjuge (ou companheiro) que pode ter de concordar com o contrato. */
+export const temConjuge = (d: DadosLocador): boolean => d.tipo === 'pessoa' && (d.estadoCivil === ESTADO_CIVIL_ANUENCIA || d.estadoCivil === 'União estável');
+/**
+ * Comunhão universal: o cônjuge também é parte (proprietário ou quem aluga) e entra numa ficha de pessoa, com todos os dados, em qualquer prazo.
+ * Nos demais regimes, com 120 meses ou mais ele entra como anuente. O parâmetro do prazo é aceito só para manter as chamadas iguais.
+ */
+export const casadoEmComunhaoUniversal = (d: DadosLocador, _exigePrazo = false): boolean => estaCasado(d) && d.regimeBens === REGIME_UNIVERSAL;
+/** Quem pode precisar de um cônjuge anuente: quem tem cônjuge, menos os da comunhão universal, cujo cônjuge entra como parte. */
+export const precisaAnuente = (d: DadosLocador, exigePrazo = false): boolean => temConjuge(d) && !casadoEmComunhaoUniversal(d, exigePrazo);
 /** O cônjuge anuente é necessário para esta pessoa: ela precisa de anuente e o prazo do contrato (`exigePrazo`) o exige. */
-export const conjugeObrigatorioPara = (d: DadosLocador, exigePrazo: boolean): boolean => precisaAnuente(d) && exigePrazo;
+export const conjugeObrigatorioPara = (d: DadosLocador, exigePrazo: boolean): boolean => precisaAnuente(d, exigePrazo) && exigePrazo;
 
 export type ErrosConjuge = Partial<Record<keyof DadosConjuge, string>>;
 export function validarConjuge(c?: DadosConjuge): ErrosConjuge {
@@ -46,7 +52,7 @@ export const conjugeComAlgo = (c?: DadosConjuge): boolean => !!c && Object.value
 
 /** Quantos erros do cônjuge contam para uma pessoa: tudo, se o prazo exige; senão, só se a pessoa já começou a preencher. */
 export function qtdErrosConjuge(d: DadosLocador, exige: boolean): number {
-  if (!precisaAnuente(d)) return 0;
+  if (!precisaAnuente(d, exige)) return 0;
   if (!conjugeObrigatorioPara(d, exige) && !conjugeComAlgo(d.conjuge)) return 0;
   return Object.keys(validarConjuge(d.conjuge)).length;
 }
@@ -56,9 +62,9 @@ export type IdPessoa = string;
 export interface PessoaCasada { id: IdPessoa; papel: 'locador' | 'locatario'; nome: string; dados: DadosLocador }
 
 /** Pessoas casadas entre os proprietários e quem está alugando (a segunda pessoa só conta se foi adicionada). */
-export function pessoasCasadas(locador?: ParteResp, locatario?: ParteResp): PessoaCasada[] {
+export function pessoasCasadas(locador?: ParteResp, locatario?: ParteResp, exigePrazo = false): PessoaCasada[] {
   const out: PessoaCasada[] = [];
-  const add = (id: IdPessoa, papel: PessoaCasada['papel'], d?: DadosLocador) => { if (d && precisaAnuente(d)) out.push({ id, papel, nome: d.nome.trim() || 'Pessoa sem nome', dados: d }); };
+  const add = (id: IdPessoa, papel: PessoaCasada['papel'], d?: DadosLocador) => { if (d && precisaAnuente(d, exigePrazo)) out.push({ id, papel, nome: d.nome.trim() || 'Pessoa sem nome', dados: d }); };
   add('dono', 'locador', locador?.principal);
   if (locador?.maisDeUm === true) { add('dono2', 'locador', locador.segundo); (locador.outros ?? []).forEach((d, i) => add(`dono${i + 3}`, 'locador', d)); }
   add('inq', 'locatario', locatario?.principal);
@@ -69,12 +75,12 @@ export function pessoasCasadas(locador?: ParteResp, locatario?: ParteResp): Pess
 /** Casadas que ainda precisam dos dados do cônjuge anuente (só quando o prazo exige). */
 export function anuenciasPendentes(c: Contrato | undefined, locador?: ParteResp, locatario?: ParteResp): PessoaCasada[] {
   if (!exigeAnuencia(c)) return [];
-  return pessoasCasadas(locador, locatario).filter(p => !conjugeCompleto(p.dados.conjuge));
+  return pessoasCasadas(locador, locatario, true).filter(p => !conjugeCompleto(p.dados.conjuge));
 }
 
 /** Cônjuges anuentes já informados, para o resumo: tanto os exigidos pelo prazo quanto os que a pessoa quis informar antes. */
-export function conjugesAnuentes(_c: Contrato | undefined, locador?: ParteResp, locatario?: ParteResp): Array<PessoaCasada & { conjuge: DadosConjuge }> {
-  return pessoasCasadas(locador, locatario).flatMap(p => (p.dados.conjuge && p.dados.conjuge.nome.trim() ? [{ ...p, conjuge: p.dados.conjuge }] : []));
+export function conjugesAnuentes(c: Contrato | undefined, locador?: ParteResp, locatario?: ParteResp): Array<PessoaCasada & { conjuge: DadosConjuge }> {
+  return pessoasCasadas(locador, locatario, exigeAnuencia(c)).flatMap(p => (p.dados.conjuge && p.dados.conjuge.nome.trim() ? [{ ...p, conjuge: p.dados.conjuge }] : []));
 }
 
 /** "proprietário", "2º proprietário", "3º proprietário"… (ou quem está alugando). */

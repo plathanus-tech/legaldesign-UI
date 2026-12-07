@@ -35,6 +35,10 @@ export interface DadosLocador {
   profissao: string;
   estadoCivil: string;
   regimeBens: string;
+  /** Comunhão universal: esta ficha é do cônjuge da pessoa com o `pid` indicado e foi aberta automaticamente (o valor é o `pid` dessa pessoa). Ela não tem escolha de pessoa/empresa e não pode ser removida enquanto aquela pessoa continuar em comunhão universal. */
+  conjugeDe?: string;
+  /** Identifica a pessoa na lista da página, para outra ficha poder se ligar a ela (ver `conjugeDe`). */
+  pid?: string;
   /** Cônjuge anuente (só para quem é casado(a)). Preenchido quando o prazo do contrato pede a autorização. */
   conjuge?: DadosConjuge;
   /** Responsável pela intermediação (corretor ou imobiliária): o CRECI. `nome` e `documento` são o nome e o CPF (corretor) ou o CNPJ (imobiliária). */

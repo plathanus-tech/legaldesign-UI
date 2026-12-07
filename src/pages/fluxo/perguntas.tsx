@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { ListChecks,
   Ban, Banknote, Car, ClipboardCheck, DoorOpen, FileSignature, Hammer, Handshake, House, Landmark,
-  Lock, Percent, QrCode, Receipt, Scale, ShieldCheck, Sofa, Trash2, Users, Wrench,
+  Lock, PawPrint, Percent, QrCode, Receipt, Scale, ShieldCheck, Sofa, Trash2, Users, Wrench,
 } from 'lucide-react';
+import { Feedback } from '../../index';
 import { validarParte } from '../PessoasEnvolvidas/FormParte';
 import { cpfValido } from '../PessoasEnvolvidas/formatos';
-import { LOCADOR_VAZIO, type Contrato, type DadosLocador, type Imovel } from './respostas';
+import { lerRespostas, LOCADOR_VAZIO, type Contrato, type DadosLocador, type Imovel } from './respostas';
 
 /**
  * Perguntas das páginas 5 a 9 do preenchimento (imóvel, valores, convivência, obras, saída).
@@ -46,6 +47,8 @@ interface Base {
   rotulo: string;
   /** Só aparece quando devolve verdadeiro (depende de outras respostas). */
   quando?: (c: Contrato, ctx: { imovel?: Imovel }) => boolean;
+  /** Pergunta só do plano Profissional (versão 2): no Essencial, não aparece nem entra no resumo. */
+  soProfissional?: boolean;
   /** Título de um bloco de perguntas. Aparece acima desta pergunta (e vale até a próxima que tiver um). */
   secao?: string;
   /** Texto de apoio logo abaixo do título da seção (`secao`). */
@@ -169,35 +172,46 @@ const UTILIDADES = [
 ];
 
 /**
- * Perguntas de atraso: cobrar juros? (quanto) e cobrar multa? (quanto). O valor é digitado pela pessoa: nenhum valor
- * vem sugerido. `p` é o prefixo dos ids (ex.: `va` → `va-juros`).
+ * Atraso (versão 2): uma definição única para qualquer valor que atrase (aluguel, condomínio e outras despesas): juros de mora, multa
+ * compensatória e correção monetária. O valor é digitado pela pessoa: nenhum valor vem sugerido. O mesmo índice da correção vale para
+ * todo o contrato. Os ids seguem os de antes (`va-juros`, `va-multa`, `va-correcao`).
  */
-function atraso(p: string, de: string, secao: string, comCorrecao: boolean, quando?: Pergunta['quando'], comoSubsecao = false): Pergunta[] {
-  const sn = (nome: string, rotulo: string, pergunta: string, efeitoSim: string, secaoDaPergunta?: string, ajuda?: string): PerguntaOpcoes => ({
-    id: `${p}-${nome}`, rotulo, quando, secao: comoSubsecao ? undefined : secaoDaPergunta, subsecao: comoSubsecao ? secaoDaPergunta : undefined, tipo: 'opcoes', curtas: true, legenda: pergunta, ajuda,
+const NO_ATRASO = 'no atraso de qualquer valor do contrato (aluguel, condomínio e outras despesas)';
+function atrasoGeral(): Pergunta[] {
+  const sn = (nome: 'juros' | 'multa', rotulo: string, pergunta: string, ajuda: string, efeitoSim: string, efeitoNao: string, secao?: string): PerguntaOpcoes => ({
+    id: `va-${nome}`, rotulo, secao, tipo: 'opcoes', curtas: true, legenda: pergunta, ajuda,
     opcoes: [
       { valor: 'sim', titulo: 'Sim', descricao: 'Será cobrado.', efeito: efeitoSim, icone: <Scale /> },
-      { valor: 'nao', titulo: 'Não', descricao: 'Não será cobrado.', efeito: `Não há ${nome === 'juros' ? 'juros' : 'multa'} no atraso do ${de}.`, icone: <Handshake /> },
+      { valor: 'nao', titulo: 'Não', descricao: 'Não será cobrado.', efeito: efeitoNao, icone: <Handshake /> },
     ],
   });
   const valor = (nome: 'juros' | 'multa', label: string): PerguntaCampo => ({
-    id: `${p}-${nome}-valor`, rotulo: `Valor ${nome === 'juros' ? 'dos juros' : 'da multa'} (${de})`, tipo: 'percentual', label, ajuda: nome === 'juros' ? 'Informe em porcentagem (%) ao mês' : 'Informe em porcentagem (%). A multa é cobrada uma vez só', placeholder: 'Ex.: 2',
-    quando: (c, ctx) => c[`${p}-${nome}`] === 'sim' && (!quando || quando(c, ctx)),
+    id: `va-${nome}-valor`, rotulo: `Valor ${nome === 'juros' ? 'dos juros de mora' : 'da multa compensatória'}`, tipo: 'percentual', label,
+    ajuda: nome === 'juros' ? 'Informe em porcentagem (%) ao mês' : 'Informe em porcentagem (%). A multa é cobrada uma vez só', placeholder: 'Ex.: 2',
+    quando: c => c[`va-${nome}`] === 'sim',
   });
   return [
-    sn('juros', `Juros no atraso do ${de}`, 'Serão cobrados juros?', `Atraso no pagamento do ${de} gera juros.`, secao, 'Multa é um valor cobrado uma vez pelo atraso. Juros aumentam a cada mês de atraso.'),
-    valor('juros', 'Qual o valor dos juros por mês?'),
-    sn('multa', `Multa no atraso do ${de}`, 'Será cobrada multa?', `Atraso no pagamento do ${de} gera multa.`),
-    valor('multa', 'Qual o valor da multa?'),
-    ...(comCorrecao ? [{
-      id: `${p}-correcao`, rotulo: `Correção do valor em atraso (${de})`, tipo: 'opcoes' as const, curtas: true, quando,
-      legenda: 'Qual índice corrige o valor em atraso?', ajuda: 'Correção monetária é a atualização do valor de uma dívida para acompanhar a inflação',
+    sn('juros', 'Juros de mora', 'Serão cobrados juros de mora?', 'Juros de mora são um valor extra, em porcentagem, cobrado por cada mês em que o pagamento atrasa. Valem para o aluguel, o condomínio e outras despesas.', `O atraso ${NO_ATRASO} gera juros de mora.`, `Não há juros de mora ${NO_ATRASO}.`, 'Se houver atraso no pagamento'),
+    valor('juros', 'Qual o valor dos juros de mora por mês?'),
+    sn('multa', 'Multa compensatória', 'Será cobrada multa compensatória?', 'A multa compensatória é um valor cobrado uma vez pelo atraso. Vale para o aluguel, o condomínio e outras despesas.', `O atraso ${NO_ATRASO} gera multa compensatória.`, `Não há multa compensatória ${NO_ATRASO}.`),
+    valor('multa', 'Qual o valor da multa compensatória?'),
+    {
+      id: 'va-correcao', rotulo: 'Correção monetária', tipo: 'opcoes', curtas: true, colunas: 2,
+      legenda: 'Qual índice faz a correção monetária?', ajuda: 'Correção monetária é a atualização do valor de uma dívida para acompanhar a inflação. O mesmo índice vale para todo o contrato',
       opcoes: [
-        { valor: 'igpm', titulo: 'IGP-M', descricao: 'Índice muito usado em aluguéis.', efeito: `O valor em atraso do ${de} é corrigido pelo IGP-M.`, icone: <Percent /> },
-        { valor: 'ipca', titulo: 'IPCA', descricao: 'Índice oficial da inflação.', efeito: `O valor em atraso do ${de} é corrigido pelo IPCA.`, icone: <Percent /> },
+        { valor: 'igpm', titulo: 'IGP-M', descricao: 'Índice da FGV, muito usado em aluguéis.', efeito: `O valor em atraso é corrigido pelo IGP-M, ${NO_ATRASO}.`, icone: <Percent /> },
+        { valor: 'ipca', titulo: 'IPCA', descricao: 'Índice oficial da inflação, do IBGE.', efeito: `O valor em atraso é corrigido pelo IPCA, ${NO_ATRASO}.`, icone: <Percent /> },
+        { valor: 'ivar', titulo: 'IVAR (FGV)', descricao: 'Índice de aluguéis residenciais, da FGV.', efeito: `O valor em atraso é corrigido pelo IVAR (FGV), ${NO_ATRASO}.`, icone: <Percent /> },
+        { valor: 'nenhuma', titulo: 'Sem reajuste', descricao: 'O valor em atraso continua o mesmo.', efeito: `Não há correção monetária ${NO_ATRASO}.`, icone: <Lock /> },
       ],
-    } satisfies PerguntaOpcoes] : []),
+    } satisfies PerguntaOpcoes,
   ];
+}
+
+/** Quem emite o boleto: a imobiliária, se ela administra o aluguel; senão, o proprietário. Sem resposta sobre a administração, os dois. */
+function textoDoBoleto(administracao?: string | null): string {
+  const emissor = administracao === 'imobiliaria' ? 'pela imobiliária' : administracao === 'proprio' ? 'pelo proprietário' : 'pelo proprietário (ou pela imobiliária, quando houver)';
+  return `O boleto é emitido ${emissor} e enviado a quem está alugando.`;
 }
 
 /** Campos do endereço do imóvel, na ordem. */
@@ -216,6 +230,9 @@ export const PAGINAS: PaginaDef[] = [
     perguntas: [
       { id: 'im-endereco', rotulo: 'Endereço do imóvel', tipo: 'endereco', titulo: 'Endereço do imóvel' },
       { id: 'im-matricula', rotulo: 'Matrícula', tipo: 'texto', label: 'Número da matrícula', ajuda: 'Número que aparece no registro do imóvel (escritura ou certidão)', opcional: true },
+      { id: 'im-iptu', rotulo: 'IPTU', tipo: 'texto', label: 'Inscrição do IPTU', ajuda: 'O número de inscrição do imóvel na prefeitura, que aparece no carnê do IPTU', opcional: true },
+      { id: 'im-agua', rotulo: 'Unidade consumidora de água', tipo: 'texto', label: 'Unidade consumidora de água', ajuda: 'O número da ligação ou da matrícula, que aparece na conta de água', opcional: true },
+      { id: 'im-energia', rotulo: 'Unidade consumidora de energia', tipo: 'texto', label: 'Unidade consumidora de energia', ajuda: 'O número da instalação ou da unidade consumidora, que aparece na conta de luz', opcional: true },
       {
         id: 'im-mobiliado', rotulo: 'Móveis e utensílios', tipo: 'opcoes', curtas: true,
         legenda: 'O imóvel será alugado com móveis ou utensílios?', colunas: 3,
@@ -236,6 +253,15 @@ export const PAGINAS: PaginaDef[] = [
         opcoes: [
           { ...sim('Sim', 'A vaga faz parte do aluguel.', 'A vaga entra no contrato junto com o imóvel.', <Car />) },
           { ...nao('Não', 'O imóvel não tem vaga.', undefined, <Ban />) },
+        ],
+      },
+      { id: 'im-garagem-desc', rotulo: 'Descrição da vaga', tipo: 'texto', label: 'Descrição da vaga de garagem', ajuda: 'Por exemplo: número da vaga, andar, se é coberta ou descoberta', opcional: true, colado: true, quando: c => c['im-garagem'] === 'sim' },
+      {
+        id: 'im-animais', rotulo: 'Animais de estimação', tipo: 'opcoes', curtas: true,
+        legenda: 'Animais de estimação são permitidos no imóvel?',
+        opcoes: [
+          { ...sim('Sim', 'Quem está alugando pode ter animais.', 'O contrato permite animais de estimação no imóvel.', <PawPrint />) },
+          { ...nao('Não', 'Não é permitido ter animais.', 'O contrato não permite animais de estimação no imóvel.', <Ban />) },
         ],
       },
     ],
@@ -260,24 +286,32 @@ export const PAGINAS: PaginaDef[] = [
           { valor: 'boleto', titulo: 'Boleto', descricao: 'Boleto enviado para quem está alugando.', icone: <Receipt /> },
           { valor: 'transferencia', titulo: 'Transferência', descricao: 'Para uma conta bancária.', icone: <Landmark /> },
         ],
+        // boleto: só um aviso de quem emite
+        depois: c => (c['va-forma'] === 'boleto' ? <Feedback type="info" message={textoDoBoleto(lerRespostas().administracao)} /> : null),
       },
+      { id: 'va-pix-favorecido', rotulo: 'Favorecido do Pix', tipo: 'texto', label: 'Nome do favorecido', ajuda: 'Nome de quem recebe o Pix', colado: true, quando: c => c['va-forma'] === 'pix' },
+      { id: 'va-pix-chave', rotulo: 'Chave Pix', tipo: 'texto', label: 'Chave Pix', ajuda: 'CPF, CNPJ, e-mail, celular ou chave aleatória', colado: true, quando: c => c['va-forma'] === 'pix' },
+      { id: 'va-banco', rotulo: 'Banco', tipo: 'texto', label: 'Banco', ajuda: 'Nome ou código do banco', colado: true, quando: c => c['va-forma'] === 'transferencia' },
+      { id: 'va-agencia', rotulo: 'Agência', tipo: 'texto', label: 'Agência', ajuda: 'Número da agência, com o dígito, se houver', colado: true, quando: c => c['va-forma'] === 'transferencia' },
+      { id: 'va-conta', rotulo: 'Conta', tipo: 'texto', label: 'Conta', ajuda: 'Número da conta, com o dígito', colado: true, quando: c => c['va-forma'] === 'transferencia' },
+      { id: 'va-titular', rotulo: 'Titular da conta', tipo: 'texto', label: 'Titular da conta', ajuda: 'Nome de quem é o titular da conta', colado: true, quando: c => c['va-forma'] === 'transferencia' },
       {
-        id: 'va-reajuste', rotulo: 'Reajuste do aluguel', tipo: 'opcoes', colunas: 3, quando: NAO_E_TEMPORADA,
+        id: 'va-reajuste', rotulo: 'Reajuste do aluguel', tipo: 'opcoes', colunas: 2, quando: NAO_E_TEMPORADA,
         legenda: 'Como o aluguel será reajustado?',
         ajuda: 'O reajuste atualiza o valor do aluguel conforme o índice definido no contrato. O primeiro acontece após 12 meses e os próximos seguem o mesmo intervalo',
         opcoes: [
           { valor: 'igpm', titulo: 'Pelo IGP-M', descricao: 'Índice da FGV, muito usado em aluguéis.', efeito: 'O aluguel é reajustado a cada 12 meses (só depois dos primeiros 12) pelo IGP-M.', icone: <Percent /> },
           { valor: 'ipca', titulo: 'Pelo IPCA', descricao: 'Índice oficial da inflação, do IBGE.', efeito: 'O aluguel é reajustado a cada 12 meses (só depois dos primeiros 12) pelo IPCA.', icone: <Percent /> },
+          { valor: 'ivar', titulo: 'Pelo IVAR (FGV)', descricao: 'Índice de aluguéis residenciais, da FGV.', efeito: 'O aluguel é reajustado a cada 12 meses (só depois dos primeiros 12) pelo IVAR (FGV).', icone: <Percent /> },
           { valor: 'fixo', titulo: 'Sem reajuste', descricao: 'O valor continua o mesmo.', efeito: 'O valor do aluguel não muda durante o contrato.', icone: <Lock /> },
         ],
       },
-      ...atraso('va', 'aluguel', 'Se o aluguel atrasar', true),
       // Condomínio: só aparece quando o imóvel é em condomínio (escolhido na página 1)
       {
         id: 'va-cond-valor', secao: 'Condomínio', quando: EM_CONDOMINIO, rotulo: 'Taxa do condomínio', tipo: 'moeda',
         label: 'Valor aproximado do condomínio', ajuda: 'Pode ser um valor aproximado. A taxa mensal do condomínio', placeholder: 'R$ 0,00',
       },
-      ...atraso('va-cond', 'condomínio', 'Se o condomínio atrasar', false, EM_CONDOMINIO, true),
+      ...atrasoGeral(),
     ],
   },
   {
@@ -305,12 +339,12 @@ export const PAGINAS: PaginaDef[] = [
       },
       { id: 'co-vistoria-prazo', rotulo: 'Prazo para questionar a vistoria de entrada', quando: c => c['co-vistoria'] === 'sim', tipo: 'numero', label: 'Em quantos dias quem está alugando pode questionar a vistoria de entrada?', ajuda: 'Prazo, depois da vistoria, para apontar algo que não concorda', unidade: 'dias', min: 1, max: 90 },
       {
-        id: 'co-util-locatario', secao: 'Contas do imóvel', rotulo: 'Contas pagas por quem está alugando', tipo: 'multi',
+        id: 'co-util-locatario', soProfissional: true, secao: 'Contas do imóvel', rotulo: 'Contas pagas por quem está alugando', tipo: 'multi',
         legenda: 'Quais contas quem está alugando paga diretamente?', ajuda: 'Marque as contas que ficam no nome de quem está alugando e são pagas diretamente por essa pessoa',
         opcoes: UTILIDADES,
       },
       {
-        id: 'co-util-restituir', rotulo: 'Contas devolvidas ao proprietário', tipo: 'multi', excluirDe: 'co-util-locatario',
+        id: 'co-util-restituir', soProfissional: true, rotulo: 'Contas devolvidas ao proprietário', tipo: 'multi', excluirDe: 'co-util-locatario',
         // some quando todas as contas já foram marcadas como pagas diretamente por quem está alugando (não sobra nada para escolher aqui)
         quando: c => UTILIDADES.some(o => !(c['co-util-locatario'] ?? '').split(',').includes(o.valor)),
         legenda: 'Quais contas continuam no nome do proprietário?', ajuda: 'Marque as contas cujo valor é reembolsado por quem está alugando',
@@ -464,7 +498,14 @@ export function paginaFluxoDoItem(item?: string): PaginaFluxo | undefined {
   return m ? PREFIXO_DA_PAGINA[m[1]] : undefined;
 }
 
-export const perguntaVisivel = (p: Pergunta, c: Contrato, ctx: { imovel?: Imovel }): boolean => !p.quando || p.quando(c, ctx);
+/**
+ * Quem diz qual é o plano em uso. Sem ninguém registrado (versão 1), todas as perguntas aparecem; a versão 2 registra o seu (`v2/planos.ts`),
+ * e o que é só do Profissional some no Essencial.
+ */
+let planoEmUso: () => 'essencial' | 'profissional' | null = () => null;
+export const registrarLeitorDoPlano = (leitor: () => 'essencial' | 'profissional' | null): void => { planoEmUso = leitor; };
+export const perguntaVisivel = (p: Pergunta, c: Contrato, ctx: { imovel?: Imovel }): boolean =>
+  !(p.soProfissional && planoEmUso() === 'essencial') && (!p.quando || p.quando(c, ctx));
 
 // ───────── formatos ─────────
 export const soNumeros = (v: string): string => v.replace(/\D/g, '');
@@ -645,15 +686,10 @@ export const PONTOS_PADRAO: PontoPadrao[] = [
     ],
   },
   {
-    // Só aparece se a pessoa disse "sim" para juros ou multa no atraso do condomínio. Usa o índice que ela escolheu para o aluguel.
+    // Não tem alternativas: toda a correção monetária do contrato segue o índice definido na página "Atraso e correção".
     id: 'pm-cond-correcao', grupo: 'condominio', soEmCondominio: true, titulo: 'Correção do condomínio em atraso',
-    quando: c => c['va-cond-juros'] === 'sim' || c['va-cond-multa'] === 'sim',
-    padrao: 'O valor do condomínio em atraso é corrigido pelo mesmo índice escolhido para o aluguel.',
-    // as mesmas opções de índice do aluguel, menos a que já é o padrão (o índice escolhido para o aluguel)
-    opcoes: [
-      { valor: 'igpm', titulo: 'IGP-M', frase: 'O valor do condomínio em atraso é corrigido pelo IGP-M.', quando: c => c['va-correcao'] !== 'igpm' },
-      { valor: 'ipca', titulo: 'IPCA', frase: 'O valor do condomínio em atraso é corrigido pelo IPCA.', quando: c => c['va-correcao'] !== 'ipca' },
-    ],
+    padrao: 'O valor do condomínio em atraso é corrigido pelo índice definido para o contrato, o mesmo do aluguel e das outras despesas.',
+    opcoes: [],
   },
   {
     id: 'pm-cond-servicos', grupo: 'condominio', soEmCondominio: true, titulo: 'Serviços disponibilizados pelo condomínio',
@@ -680,16 +716,6 @@ export const PONTOS_PADRAO: PontoPadrao[] = [
     id: 'pm-convivencia', grupo: 'uso', titulo: 'Convivência',
     padrao: 'Quem está alugando respeita as regras do prédio e da vizinhança, como silêncio e uso das áreas comuns.',
     opcoes: [{ valor: 'regimento', titulo: 'Seguir só o regulamento do condomínio', frase: 'Quem está alugando segue o regulamento do condomínio, sem outras regras de convivência no contrato.' }],
-  },
-  // Animais de estimação: antes era uma pergunta da página "Como o imóvel poderá ser usado?"; agora já vem como cláusula padrão (só com
-  // autorização do proprietário) e a pessoa só muda se quiser, na revisão. O padrão e as alternativas são uma proposta e precisam de validação jurídica.
-  {
-    id: 'pm-animais', grupo: 'uso', titulo: 'Animais de estimação',
-    padrao: 'Quem está alugando só pode ter animais de estimação no imóvel com autorização do proprietário.',
-    opcoes: [
-      { valor: 'pode', titulo: 'Pode ter animais', frase: 'Quem está alugando pode ter animais de estimação no imóvel.' },
-      { valor: 'nao', titulo: 'Não pode ter animais', frase: 'Não é permitido ter animais de estimação no imóvel.' },
-    ],
   },
   {
     // O padrão já segue o aviso e a multa escolhidos na página de saída (a frase usa as respostas dela). Por isso não há outra alternativa pronta:
@@ -746,10 +772,11 @@ export function frasePonto(ponto: PontoPadrao, c: Contrato): string {
   return v === OUTRO ? (c[chaveDoTexto(ponto.id)] ?? '').trim() : (ponto.opcoes.find(o => o.valor === v)?.frase ?? ponto.padrao);
 }
 
-/** Correção do condomínio em atraso: usa o índice escolhido para o aluguel (ou o texto geral, se ainda não escolheu). */
+/** Correção do condomínio em atraso: usa o índice único do contrato (ou o texto geral, se ainda não escolheu). */
 function fraseDaCorrecaoDoCondominio(c: Contrato, padrao: string): string {
-  const indice = ({ igpm: 'IGP-M', ipca: 'IPCA' } as Record<string, string>)[c['va-correcao'] ?? ''];
-  return indice ? `O valor do condomínio em atraso é corrigido pelo ${indice}, o mesmo índice escolhido para o aluguel.` : padrao;
+  const indice = ({ igpm: 'IGP-M', ipca: 'IPCA', ivar: 'IVAR (FGV)' } as Record<string, string>)[c['va-correcao'] ?? ''];
+  if (c['va-correcao'] === 'nenhuma') return 'O valor do condomínio em atraso não tem correção monetária, como definido para o aluguel e as outras despesas.';
+  return indice ? `O valor do condomínio em atraso é corrigido pelo ${indice}, o mesmo índice definido para o aluguel e as outras despesas.` : padrao;
 }
 
 /** Devolução antecipada: mostra o aviso e a multa que a pessoa já escolheu na página de saída (ou o texto geral, se ainda não escolheu). */

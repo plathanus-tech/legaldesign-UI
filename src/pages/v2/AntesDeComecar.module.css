@@ -8,10 +8,13 @@
 .lead { margin: 0; max-width: 36rem; font: var(--text-body-m); letter-spacing: var(--text-body-m-tracking); color: var(--color-text-secondary); }
 
 /* cada pergunta: ao abrir a seguinte no celular, a tela rola até ela e deixa um respiro em cima */
-.pergunta { display: flex; flex-direction: column; gap: var(--spacing-sm); scroll-margin-top: var(--spacing-3xl); }
+.pergunta { display: flex; flex-direction: column; gap: var(--spacing-sm); scroll-margin-top: calc(var(--spacing-3xl) + var(--spacing-xl)); }
 .legenda { margin: 0; font: var(--text-subtitle-l); letter-spacing: var(--text-subtitle-l-tracking); color: var(--color-text-primary); }
 
-.prazo { display: flex; flex-direction: column; gap: var(--spacing-md); max-width: 24rem; }
+/* o prazo e a data de início lado a lado (no celular, um sobre o outro) */
+.prazo { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--spacing-md); max-width: 24rem; }
+.coluna { display: flex; flex-direction: column; gap: var(--spacing-md); }
+@media (min-width: 640px) { .prazo { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 40rem; } }
 .campo { display: flex; flex-direction: column; gap: var(--spacing-xs); }
 /* igual aos textos de ajuda dos campos, com o ícone de informação */
 .ajuda { margin: 0; display: flex; align-items: flex-start; gap: var(--spacing-xs); font-size: var(--font-size-sm); line-height: var(--line-height-snug); color: var(--color-text-secondary); }

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ESTILOS, MARCADOR_DE_VALOR, type EstiloId } from '../Finalizar/estilos';
-import { chaveDoTexto, PONTOS_PADRAO } from '../fluxo/perguntas';
+import { chaveDoTexto, PONTOS_PADRAO, registrarLeitorDoPlano } from '../fluxo/perguntas';
 import { salvarContrato, type Contrato } from '../fluxo/respostas';
 
 /**
@@ -88,6 +88,8 @@ export function usePlano(): PlanoId | null {
  * visualiza as cláusulas padrão; o Profissional também personaliza.
  */
 export const planoEmUso = (plano: PlanoId | null): PlanoId => plano ?? PLANOS[0].id;
+// as perguntas só do Profissional (ex.: contas do imóvel) somem no Essencial; sem plano escolhido, vale o Essencial
+registrarLeitorDoPlano(() => planoEmUso(lerPlano()));
 export const podePersonalizar = (plano: PlanoId | null): boolean => planoEmUso(plano) === 'profissional';
 
 /** Troca de plano no meio do preenchimento: as respostas ficam como estão, só muda o que o plano permite (e o valor, no pagamento). */
@@ -125,11 +127,12 @@ export const CONTEUDO_DO_ESSENCIAL: Record<string, string[]> = {
   'partes/locador': ['Os dados entram na qualificação das partes, identificando o proprietário como locador.', 'Se for uma pessoa, a idade é perguntada aqui mesmo: menor de 18 anos assina com o representante legal.'],
   'partes/locatario': ['Os dados entram na qualificação das partes, identificando quem está alugando como locatário.', 'Quem mora junto sem assinar não aparece no contrato, mas tem a proteção da lei.'],
   'partes/imobiliaria': ['Uma cláusula padrão define o papel dele: aproximar as partes e enviar avisos, boletos e guias, sem representar o proprietário nem o locatário.', 'A taxa de intermediação ou de administração fica a cargo do proprietário.'],
-  'imovel/sobre': ['O endereço e a matrícula entram na cláusula que descreve o imóvel.', 'As contas de consumo e a vistoria de entrada entram nas cláusulas de serviços essenciais e de vistoria.'],
-  'imovel/usando': ['O início do aluguel, a regra de sublocação e as mudanças permitidas no imóvel entram nas cláusulas de vigência, de uso e de obras.'],
+  'imovel/sobre': ['O endereço, a matrícula, o IPTU, as unidades consumidoras e a vaga de garagem entram na cláusula que descreve o imóvel.', 'Animais de estimação e vistoria de entrada entram nas cláusulas de uso e de vistoria. No Profissional, você também define quais contas de consumo ficam com quem está alugando.'],
+  'imovel/usando': ['A regra de sublocação e as mudanças permitidas no imóvel entram nas cláusulas de uso e de obras.'],
   'imovel/saindo': ['Com vistoria de saída, o contrato prevê a comparação com o laudo de entrada na devolução das chaves.'],
-  'valores/aluguel': ['Valor, dia do vencimento, forma de pagamento e reajuste entram na cláusula do aluguel.', 'Se houver reajuste, ele é anual, pelo índice escolhido.', 'Multa e juros por atraso do aluguel entram na cláusula de atraso, com correção pelo índice escolhido.'],
-  'valores/condominio': ['O valor informado serve só de referência para quem está alugando.', 'A cláusula de despesas condominiais segue a divisão da lei, e os juros e a multa por atraso do condomínio entram nela.'],
+  'valores/aluguel': ['Valor, dia do vencimento, forma de pagamento e reajuste entram na cláusula do aluguel.', 'Se houver reajuste, ele é anual, pelo índice escolhido.', 'O atraso do aluguel segue a definição da página Atraso e correção.'],
+  'valores/condominio': ['O valor informado serve só de referência para quem está alugando.', 'A cláusula de despesas condominiais segue a divisão da lei. O atraso do condomínio segue a definição da página Atraso e correção.'],
+  'valores/correcao': ['Juros de mora, multa compensatória e correção monetária valem para o aluguel, o condomínio e outras despesas.', 'Toda a correção monetária do contrato segue o mesmo índice.'],
   'valores/garantias': ['A garantia escolhida vira a cláusula de garantia, com os dados informados.', 'O fiador, se houver, também entra na qualificação das partes.'],
   'valores/atraso': ['A multa por sair antes do prazo, o aviso e a isenção entram na cláusula de saída antes do prazo.'],
   'ultimos/pontos': ['A cláusula de comunicação oficial vale para os canais escolhidos.', 'A cláusula de foro entra com a cidade escolhida.', 'Se houver arbitragem, a cláusula entra em destaque, com visto específico das partes.', 'As testemunhas assinam no fim do contrato, depois das partes.'],

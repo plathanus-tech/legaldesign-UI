@@ -25,7 +25,7 @@ export interface SubpaginaV2 { id: string; nome: string; soEmCondominio?: boolea
 export const SUBPAGINAS: Record<EtapaV2, SubpaginaV2[]> = {
   partes: [{ id: 'locador', nome: 'Locador' }, { id: 'locatario', nome: 'Locatário' }, { id: 'imobiliaria', nome: 'Imobiliária' }, { id: 'resumo', nome: 'Resumo' }],
   imovel: [{ id: 'sobre', nome: 'Sobre o imóvel' }, { id: 'usando', nome: 'Usando o imóvel' }, { id: 'saindo', nome: 'Saindo do imóvel' }, { id: 'resumo', nome: 'Resumo' }],
-  valores: [{ id: 'aluguel', nome: 'Aluguel' }, { id: 'condominio', nome: 'Condomínio', soEmCondominio: true }, { id: 'garantias', nome: 'Garantias' }, { id: 'atraso', nome: 'Sanções contratuais' }, { id: 'resumo', nome: 'Resumo' }],
+  valores: [{ id: 'aluguel', nome: 'Aluguel' }, { id: 'condominio', nome: 'Condomínio', soEmCondominio: true }, { id: 'correcao', nome: 'Atraso e correção' }, { id: 'garantias', nome: 'Garantias' }, { id: 'atraso', nome: 'Sanções contratuais' }, { id: 'resumo', nome: 'Resumo' }],
   ultimos: [{ id: 'pontos', nome: 'Últimos pontos' }, { id: 'resumo', nome: 'Resumo' }],
 };
 
@@ -89,11 +89,11 @@ const base = { grupo: 'valores' as const, numero: 1 };
 export const DEFINICOES: Record<string, PaginaDefLike> = {
   sobre: {
     ...base, grupo: 'imovel', id: 'v2-sobre', titulo: 'Sobre o imóvel', lead: 'Informe onde fica o imóvel, o que ele tem e como ele será entregue.',
-    perguntas: pega(['im-endereco', 'im-matricula', 'im-mobiliado', 'im-inventario', 'im-garagem', 'co-vistoria', 'co-vistoria-prazo', 'co-util-locatario', 'co-util-restituir']),
+    perguntas: pega(['im-endereco', 'im-matricula', 'im-iptu', 'im-agua', 'im-energia', 'im-mobiliado', 'im-inventario', 'im-garagem', 'im-garagem-desc', 'im-animais', 'co-vistoria', 'co-vistoria-prazo', 'co-util-locatario', 'co-util-restituir']),
   },
   usando: {
     ...base, grupo: 'convivencia', id: 'v2-usando', titulo: 'Usando o imóvel', lead: 'Defina por quanto tempo o imóvel será alugado, as regras para usá-lo e o que fazer se quem está alugando quiser mudanças nele.',
-    perguntas: pega(['va-inicio', 'co-sublocar', 're-obras', 're-saida', 're-benf-necessarias', 're-benf-uteis', 're-benf-voluptuarias'], { 'va-inicio': { secao: 'Início do aluguel' } }),
+    perguntas: pega(['co-sublocar', 're-obras', 're-saida', 're-benf-necessarias', 're-benf-uteis', 're-benf-voluptuarias']),
   },
   saindo: {
     ...base, grupo: 'saida', id: 'v2-saindo', titulo: 'Saindo do imóvel', lead: 'Defina como o imóvel será conferido quando for devolvido.',
@@ -101,14 +101,18 @@ export const DEFINICOES: Record<string, PaginaDefLike> = {
     perguntas: pega(['sa-vistoria']),
   },
   aluguel: {
-    ...base, id: 'v2-aluguel', titulo: 'Aluguel', lead: 'Informe o valor do aluguel, quando pagar, como ele será reajustado e o que acontece se ele atrasar.',
+    ...base, id: 'v2-aluguel', titulo: 'Aluguel', lead: 'Informe o valor do aluguel, quando pagar, como pagar e como ele será reajustado.',
     rodape: { texto: 'Os impostos e as taxas do imóvel já vêm com cláusulas padrão. Você confere no resumo desta etapa.', discreto: true },
-    perguntas: pega(['va-aluguel', 'va-vencimento', 'va-forma', 'va-reajuste', 'va-juros', 'va-juros-valor', 'va-multa', 'va-multa-valor', 'va-correcao'], { 'va-aluguel': { secao: undefined }, 'va-juros': { secao: 'Se o aluguel atrasar' } }),
+    perguntas: pega(['va-aluguel', 'va-vencimento', 'va-forma', 'va-pix-favorecido', 'va-pix-chave', 'va-banco', 'va-agencia', 'va-conta', 'va-titular', 'va-reajuste'], { 'va-aluguel': { secao: undefined } }),
   },
   condominio: {
-    ...base, id: 'v2-condominio', titulo: 'Condomínio', lead: 'Informe o valor do condomínio e o que acontece se ele atrasar.',
+    ...base, id: 'v2-condominio', titulo: 'Condomínio', lead: 'Informe o valor do condomínio.',
     rodape: { texto: 'As despesas ordinárias e extraordinárias, as multas e os serviços do condomínio já vêm com cláusulas padrão. Você confere no resumo desta etapa.', discreto: true },
-    perguntas: pega(['va-cond-valor', 'va-cond-juros', 'va-cond-juros-valor', 'va-cond-multa', 'va-cond-multa-valor'], { 'va-cond-valor': { secao: undefined } }),
+    perguntas: pega(['va-cond-valor'], { 'va-cond-valor': { secao: undefined } }),
+  },
+  correcao: {
+    ...base, id: 'v2-correcao', titulo: 'Atraso e correção', lead: 'Defina, uma vez só, o que acontece se qualquer valor do contrato atrasar: aluguel, condomínio e outras despesas.',
+    perguntas: pega(['va-juros', 'va-juros-valor', 'va-multa', 'va-multa-valor', 'va-correcao']),
   },
   garantias: {
     ...base, grupo: 'saida', id: 'v2-garantias', titulo: 'Garantias', lead: 'Defina como o aluguel será garantido.',
@@ -131,7 +135,7 @@ export function paginaDaPergunta(item?: string): { etapa: EtapaV2 | 'antes'; sub
   if (item.startsWith('inq')) return { etapa: 'partes', subpagina: 'locatario' };
   if (item.startsWith('adm') || item.startsWith('imobiliaria')) return { etapa: 'partes', subpagina: 'imobiliaria' };
   // as três perguntas rápidas do começo (uso, condomínio e prazo) não se repetem em nenhuma outra página
-  if (item === 'uso' || item === 'tipo-imovel' || item === 'va-prazo') return { etapa: 'antes', subpagina: 'perguntas' };
+  if (item === 'uso' || item === 'tipo-imovel' || item === 'va-prazo' || item === 'va-inicio') return { etapa: 'antes', subpagina: 'perguntas' };
   for (const etapa of ORDEM_DAS_ETAPAS) {
     for (const s of SUBPAGINAS[etapa]) if (DEFINICOES[s.id]?.perguntas.some(p => p.id === item)) return { etapa, subpagina: s.id };
   }
@@ -192,7 +196,7 @@ export function gruposDasSubdivisoes(etapa: EtapaV2, ctx: ContextoResumo): Resum
     return [doDef('sobre', 'Sobre o imóvel'), doDef('usando', 'Usando o imóvel'), doDef('saindo', 'Saindo do imóvel')];
   }
   if (etapa === 'valores') {
-    return [doDef('aluguel', 'Aluguel'), ...(emCondominio(imovel) ? [doDef('condominio', 'Condomínio')] : []), doDef('garantias', 'Garantias'), doDef('atraso', 'Sanções contratuais')];
+    return [doDef('aluguel', 'Aluguel'), ...(emCondominio(imovel) ? [doDef('condominio', 'Condomínio')] : []), doDef('correcao', 'Atraso e correção'), doDef('garantias', 'Garantias'), doDef('atraso', 'Sanções contratuais')];
   }
   const doAssunto = (id: keyof typeof ASSUNTOS_DOS_ULTIMOS, titulo: string) => {
     const def = ASSUNTOS_DOS_ULTIMOS[id];
@@ -205,7 +209,7 @@ export function gruposDasSubdivisoes(etapa: EtapaV2, ctx: ContextoResumo): Resum
 /** O que as três perguntas rápidas do começo definiram: uso, condomínio e prazo. */
 export function grupoDoContrato(ctx: ContextoResumo): ResumoGrupo {
   const todos = construirResumo(ctx).flatMap(g => g.itens);
-  const itens = ['uso', 'tipo-imovel', 'va-prazo'].map(id => todos.find(i => i.id === id)).filter((i): i is ResumoItem => !!i);
+  const itens = ['uso', 'tipo-imovel', 'va-prazo', 'va-inicio'].map(id => todos.find(i => i.id === id)).filter((i): i is ResumoItem => !!i);
   if (ctx.contrato?.['va-prazo-unidade'] === 'indeterminado') itens.push({ id: 'va-prazo', rotulo: 'Prazo', valor: 'Sem prazo definido' });
   return grupo('v2-contrato', 'Que contrato é este?', itens, []);
 }
@@ -236,7 +240,7 @@ export function reagruparV2(grupos: ResumoGrupo[], etapaAtual?: number): ResumoG
   const faltam = grupos.flatMap(g => g.faltam ?? []);
   const aviso = grupos.find(g => g.estado === 'atencao');
   // "Que contrato é este?" (as três perguntas rápidas do começo) vem antes das quatro etapas
-  const ordemDoContrato = ['uso', 'tipo-imovel', 'va-prazo'];
+  const ordemDoContrato = ['uso', 'tipo-imovel', 'va-prazo', 'va-inicio'];
   const doContrato = ordemDoContrato.map(id => itens.find(x => x.id === id)).filter((x): x is ResumoItem => !!x);
   const contrato: ResumoGrupo = { id: 'v2-contrato', titulo: 'Que contrato é este?', itens: doContrato, faltam: [], maisPerguntas: false, estado: etapaAtual === -1 ? 'atual' : doContrato.length ? 'preenchida' : 'pendente' };
   return [contrato, ...ORDEM_DAS_ETAPAS.map((e, i) => {

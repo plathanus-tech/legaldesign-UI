@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ChevronDown, CircleDashed, TriangleAlert } from 'lucide-react';
 import { IconeGrupo } from './IconeGrupo';
 import { cx } from '../../utils/cx';
@@ -70,6 +70,8 @@ function Grupo({ grupo, onIr, tituloLeva }: { grupo: ResumoGrupo; onIr?: (grupoI
   const faltam = grupo.faltam ?? [];
   // seções com respostas ou em que a pessoa está começam abertas; as que ainda não chegaram começam fechadas, mas dá para abrir e ver o que falta
   const [aberto, setAberto] = useState(total > 0 || estado === 'atual');
+  // ao entrar na divisão (a seção passa a ser a atual), ela abre sozinha
+  useEffect(() => { if (estado === 'atual') setAberto(true); }, [estado]);
   // toda seção tem a seta, mesmo sem nada para mostrar ainda: ao abrir, ela diz que não há respostas
   const podeRecolher = true;
 

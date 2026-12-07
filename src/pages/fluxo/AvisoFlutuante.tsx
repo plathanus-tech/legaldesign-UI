@@ -7,10 +7,12 @@ export interface AvisoFlutuanteDados {
   id: number;
   message: string;
   title?: string;
+  /** O tipo do aviso. Sem isso, é de sucesso. */
+  type?: 'success' | 'info';
 }
 
 /**
- * Aviso de sucesso do fluxo: centralizado no alto, abaixo do cabeçalho, no mesmo lugar e com o mesmo comportamento do `AvisoDeErros`.
+ * Aviso do fluxo (de sucesso, ou informativo): centralizado no alto, abaixo do cabeçalho, no mesmo lugar e com o mesmo comportamento do `AvisoDeErros`.
  * Some sozinho depois de um tempo de leitura, pode ser fechado (X ou Esc) e para de contar enquanto o mouse ou o foco estão nele.
  */
 export function AvisoFlutuante({ aviso }: { aviso: AvisoFlutuanteDados | null }) {
@@ -35,7 +37,7 @@ export function AvisoFlutuante({ aviso }: { aviso: AvisoFlutuanteDados | null })
       onBlur={() => setParado(false)}
       onKeyDown={e => { if (e.key === 'Escape') setFechado(aviso.id); }}
     >
-      <Feedback type="success" title={aviso.title} message={aviso.message} dismissible onDismiss={() => setFechado(aviso.id)} dismissLabel="Fechar aviso" />
+      <Feedback type={aviso.type ?? 'success'} title={aviso.title} message={aviso.message} dismissible onDismiss={() => setFechado(aviso.id)} dismissLabel="Fechar aviso" />
     </div>
   );
 }

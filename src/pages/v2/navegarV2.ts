@@ -22,6 +22,7 @@ export const TELAS_V2 = {
   'imovel/resumo': 'telas-v2-2-imóvel--resumo-do-imovel',
   'valores/aluguel': 'telas-v2-3-valores-envolvidos--aluguel',
   'valores/condominio': 'telas-v2-3-valores-envolvidos--condominio',
+  'valores/correcao': 'telas-v2-3-valores-envolvidos--atraso-e-correcao',
   'valores/garantias': 'telas-v2-3-valores-envolvidos--garantias',
   'valores/atraso': 'telas-v2-3-valores-envolvidos--atraso-e-multas',
   'valores/resumo': 'telas-v2-3-valores-envolvidos--resumo-de-valores',
@@ -42,7 +43,7 @@ export type ChaveDaTela = keyof typeof TELAS_V2;
 const PAGINAS_DA_ETAPA: Record<EtapaV2, string[]> = {
   partes: ['locador', 'locatario', 'imobiliaria', 'resumo'],
   imovel: ['sobre', 'usando', 'saindo', 'resumo'],
-  valores: ['aluguel', 'condominio', 'garantias', 'atraso', 'resumo'],
+  valores: ['aluguel', 'condominio', 'correcao', 'garantias', 'atraso', 'resumo'],
   ultimos: ['pontos', 'resumo'],
 };
 

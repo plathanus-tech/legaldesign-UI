@@ -10,6 +10,7 @@ import { useEdicaoDoResumo, SALVAR_E_VOLTAR } from '../fluxo/edicaoDoResumo';
 import { lerRetorno, limparRetorno, focarSeTeclado } from '../fluxo/foco';
 import { AvisoDeErros, levarAoPrimeiroErro } from '../fluxo/AvisoDeErros';
 import { GrupoOpcoes, OpcaoCard } from '../fluxo/OpcaoCard';
+import { SaibaMais } from '../fluxo/SaibaMais';
 import { construirResumo, paginaDoItem, TOTAL_PAGINAS } from '../fluxo/resumo';
 import { lerRespostas, LOCADOR_VAZIO, PARTE_VAZIA, salvarRespostas, type Administracao, type DadosLocador, type Imovel, type ParteResp, type Respostas, type Uso } from '../fluxo/respostas';
 import { FormParte, SalvarDados, validarParte } from './FormParte';
@@ -45,14 +46,14 @@ export const TEXTOS: Record<Papel, TextosPagina> = {
     lead: 'Informe os dados do proprietário ou de quem o representa. Se houver uma imobiliária ou um corretor responsável pela locação, você poderá informar os dados em seguida.',
     maisLegenda: 'Haverá mais de um proprietário?',
     adicionar: 'Adicionar outro proprietário',
-    adicionarAjuda: 'Se a matrícula do imóvel tiver mais de um proprietário, todos precisam estar no contrato: adicione cada um aqui. Pode ser o cônjuge ou qualquer outra pessoa.',
+    adicionarAjuda: '',
     remover: 'Remover o segundo proprietário',
     tituloSegundo: 'Dados do 2º proprietário',
     umDescricao: 'O imóvel tem um só proprietário.',
     maisDescricao: 'O imóvel tem mais de um proprietário.',
     regraLegenda: 'Como ficam as cobranças entre os proprietários?',
     regraSim: { titulo: 'Qualquer um pode cobrar tudo', descricao: 'Cada proprietário pode cobrar e dar recibo do valor total.' },
-    regraNao: { titulo: 'Cada um cobra a sua parte', descricao: 'O valor é dividido entre os proprietários.' },
+    regraNao: { titulo: 'Cada um cobra a sua parte', descricao: 'O valor é dividido em partes iguais: 50% para cada um, se forem dois.' },
     foco: { um: 'dono', dois: 'dono2', mais: 'dono-mais', regra: 'dono-regra' },
   },
   locatario: {
@@ -134,7 +135,7 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
   // comunhão universal de bens: o cônjuge também é proprietário (ou inquilino) e entra como mais uma pessoa, com todos os dados.
   // Quando alguém escolhe esse regime e não há outra pessoa na mesma situação, o bloco do cônjuge já é aberto, com o que se sabe preenchido.
   const pessoasDaParte = [principal, ...(maisDeUm === true ? [segundo, ...outros] : [])];
-  const universais = pessoasDaParte.filter(casadoEmComunhaoUniversal).length;
+  const universais = pessoasDaParte.filter(d => casadoEmComunhaoUniversal(d, exige)).length;
   // plano Profissional (versão 2): se cada proprietário cobra a sua parte, a porcentagem de cada um é pedida e a soma precisa dar 100
   const pedePercentuais = !!versao?.percentuaisDosProprietarios && papel === 'locador' && maisDeUm === true && compartilhado === false;
   const numero = (v?: string) => Number((v ?? '').replace(',', '.'));
@@ -148,30 +149,59 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
   };
   const faltaConjuge = universais === 1;
   const jaAdicionouConjuge = useRef(false);
-  // o endereço do cônjuge acompanha o da primeira pessoa até alguém editar o endereço dele (aí cada um segue o seu)
-  const conjugeAuto = useRef<{ onde: 'segundo' | number; acompanha: boolean } | null>(null);
-  useEffect(() => {
-    if (universais === 0) { jaAdicionouConjuge.current = false; conjugeAuto.current = null; return; }
-    if (universais !== 1 || jaAdicionouConjuge.current) return;
-    jaAdicionouConjuge.current = true;
-    const de = pessoasDaParte.find(casadoEmComunhaoUniversal)!;
-    const conjuge: DadosLocador = { ...LOCADOR_VAZIO, tipo: 'pessoa', estadoCivil: de.estadoCivil, regimeBens: de.regimeBens, cep: de.cep, logradouro: de.logradouro, numero: de.numero, complemento: de.complemento, bairro: de.bairro, cidade: de.cidade, uf: de.uf };
-    conjugeAuto.current = { onde: maisDeUm === true ? outros.length : 'segundo', acompanha: de === principal };
-    if (maisDeUm === true) setOutros(o => [...o, conjuge]);
-    else { setSegundo(conjuge); setMaisDeUm(true); }
-  }, [universais]); // eslint-disable-line react-hooks/exhaustive-deps
   const camposEndereco = ['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'] as const;
-  const aplicarEndereco = (x: DadosLocador): DadosLocador => (camposEndereco.every(c => x[c] === principal[c]) ? x : { ...x, ...Object.fromEntries(camposEndereco.map(c => [c, principal[c]])) });
+  const novoPid = () => Math.random().toString(36).slice(2, 8);
+  /** Guarda a lista inteira de pessoas (a primeira, a segunda e as demais) de uma vez. */
+  const aplicarLista = (l: DadosLocador[]) => { setPrincipal(l[0]); setSegundo(l[1] ?? LOCADOR_VAZIO); setOutros(l.slice(2)); if (l.length > 1) setMaisDeUm(true); };
+  // o endereço do cônjuge acompanha o da pessoa a que ele está ligado até alguém editar o endereço dele (aí cada um segue o seu)
+  const seguemEndereco = useRef<Set<string>>(new Set());
+  const ligadoA = (d: DadosLocador): DadosLocador | undefined => (d.conjugeDe !== undefined ? pessoasDaParte.find(p => p.pid === d.conjugeDe) : undefined);
   useEffect(() => {
-    const a = conjugeAuto.current;
-    if (!a || !a.acompanha) return;
-    if (a.onde === 'segundo') setSegundo(aplicarEndereco);
-    else setOutros(o => o.map((x, i) => (i === a.onde ? aplicarEndereco(x) : x)));
-  }, [principal.cep, principal.logradouro, principal.numero, principal.complemento, principal.bairro, principal.cidade, principal.uf]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** Se a pessoa mexe no endereço do cônjuge, ele deixa de acompanhar o da primeira pessoa. */
-  const mudouConjugeEm = (onde: 'segundo' | number, novo: DadosLocador) => {
-    const a = conjugeAuto.current;
-    if (a && a.onde === onde && a.acompanha && camposEndereco.some(c => novo[c] !== principal[c])) a.acompanha = false;
+    if (universais === 0) { jaAdicionouConjuge.current = false; return; }
+    if (universais !== 1 || jaAdicionouConjuge.current) return;
+    const k = pessoasDaParte.findIndex(d => casadoEmComunhaoUniversal(d, exige));
+    const de = pessoasDaParte[k];
+    // já existe a ficha do cônjuge desta pessoa (por exemplo, o regime foi trocado e voltou): não abre outra
+    if (de.pid && pessoasDaParte.some(d => d.conjugeDe === de.pid)) { jaAdicionouConjuge.current = true; return; }
+    jaAdicionouConjuge.current = true;
+    const pid = de.pid ?? novoPid();
+    const conjuge: DadosLocador = { ...LOCADOR_VAZIO, tipo: 'pessoa', conjugeDe: pid, estadoCivil: de.estadoCivil, regimeBens: de.regimeBens, cep: de.cep, logradouro: de.logradouro, numero: de.numero, complemento: de.complemento, bairro: de.bairro, cidade: de.cidade, uf: de.uf };
+    seguemEndereco.current.add(pid);
+    // a ficha do cônjuge entra logo depois da pessoa a que ele está ligado
+    const nova = pessoasDaParte.map((d, n) => (n === k ? { ...d, pid } : d));
+    nova.splice(k + 1, 0, conjuge);
+    aplicarLista(nova);
+  }, [universais, exige]); // eslint-disable-line react-hooks/exhaustive-deps
+  // o estado civil, o regime de bens e (enquanto ninguém mexer nele) o endereço da ficha do cônjuge acompanham os da pessoa a que ele está ligado
+  const chaveDoCasal = pessoasDaParte.map(d => [d.pid, d.estadoCivil, d.regimeBens, ...camposEndereco.map(c => d[c])].join('|')).join(';');
+  useEffect(() => {
+    let mudou = false;
+    const nova = pessoasDaParte.map(x => {
+      const de = ligadoA(x);
+      if (!de) return x;
+      let y = x;
+      if (x.estadoCivil !== de.estadoCivil || x.regimeBens !== de.regimeBens) y = { ...y, estadoCivil: de.estadoCivil, regimeBens: de.regimeBens };
+      if (seguemEndereco.current.has(de.pid!) && camposEndereco.some(c => x[c] !== de[c])) y = { ...y, ...Object.fromEntries(camposEndereco.map(c => [c, de[c]])) };
+      if (y !== x) mudou = true;
+      return y;
+    });
+    if (mudou) aplicarLista(nova);
+  }, [chaveDoCasal]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Esta ficha é de um cônjuge aberto automaticamente (comunhão universal) e a pessoa a que ele está ligado continua nesse regime: não dá para remover. */
+  const fixo = (d: DadosLocador): boolean => { const de = ligadoA(d); return !!de && casadoEmComunhaoUniversal(de, exige); };
+  /** "2º proprietário", "3º proprietário"… (ou "1ª pessoa alugando", "2ª pessoa alugando"…), pela posição na lista. */
+  const posicaoDa = (n: number): string => (n === 0 ? (papel === 'locatario' ? '1ª pessoa alugando' : '1º proprietário') : (n === 1 ? t.tituloSegundo : tituloDe(n + 1)).replace(/^Dados d[oa] /, ''));
+  /** O título da ficha. Do cônjuge: "2º proprietário · Cônjuge de Maria (1º proprietário)", para não confundir quando há mais gente. */
+  const tituloDa = (d: DadosLocador, n: number): string => {
+    if (d.conjugeDe === undefined) return n === 2 ? t.tituloSegundo : tituloDe(n);
+    const k = pessoasDaParte.findIndex(p => p.pid === d.conjugeDe);
+    const nome = pessoasDaParte[k]?.nome.trim().split(/\s+/)[0];
+    const de = k >= 0 ? posicaoDa(k) : '';
+    return `${posicaoDa(n - 1)} · Cônjuge ${nome ? `de ${nome}` : de ? (papel === 'locatario' ? `da ${de}` : `do ${de}`) : ''}${nome && de ? ` (${de})` : ''}`;
+  };
+  /** Se a pessoa mexe no endereço do cônjuge, ele deixa de acompanhar o da pessoa a que está ligado. */
+  const mudouConjugeEm = (antes: DadosLocador, novo: DadosLocador) => {
+    if (antes.conjugeDe !== undefined && camposEndereco.some(c => novo[c] !== antes[c])) seguemEndereco.current.delete(antes.conjugeDe);
   };
   const qtdErros =
     (faltaConjuge ? 1 : 0) +
@@ -192,12 +222,11 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
   // tirar a segunda pessoa, sem ninguém depois dela, não apaga o que foi digitado: se a pessoa adicionar de novo, os dados voltam.
   // Com mais gente, quem vinha depois sobe uma posição.
   const removerSegundo = () => {
-    conjugeAuto.current = null;
     if (outros.length > 0) { setSegundo(outros[0]); setOutros(outros.slice(1)); }
     else setMaisDeUm(false);
     setTimeout(() => irParaCampo(formRef.current, t.foco.mais), 80);
   };
-  const removerOutro = (i: number) => { conjugeAuto.current = null; setOutros(o => o.filter((_, k) => k !== i)); setTimeout(() => irParaCampo(formRef.current, t.foco.mais), 80); };
+  const removerOutro = (i: number) => { setOutros(o => o.filter((_, k) => k !== i)); setTimeout(() => irParaCampo(formRef.current, t.foco.mais), 80); };
   /** "Dados do 3º proprietário" e "Remover o 3º proprietário", a partir dos textos da segunda pessoa. */
   const tituloDe = (n: number) => t.tituloSegundo.replace('2º', `${n}º`);
   const removerDe = (n: number) => t.remover.replace('segundo', `${n}º`);
@@ -268,37 +297,40 @@ export function PaginaPartes({ onVoltarAoResumo, papel, inicial, imovel, outras,
         {maisDeUm === true && (
           <div className={`${styles.segundoBloco} ${styles.aparece}`} ref={outros.length === 0 ? ultimoRef : undefined}>
             <div className={styles.segundoTopo}>
-              <h2 className={styles.h2}>{t.tituloSegundo}</h2>
-              <Button variant="ghost" size="sm" className={styles.botaoRemover} iconLeft={<X size={16} />} onClick={removerSegundo}>{t.remover}</Button>
+              <h2 className={styles.h2}>{tituloDa(segundo, 2)}</h2>
+              {!fixo(segundo) && <Button variant="ghost" size="sm" className={styles.botaoRemover} iconLeft={<X size={16} />} onClick={removerSegundo}>{t.remover}</Button>}
             </div>
-            <FormParte papel={papel} indice={2} dados={segundo} onChange={novo => { mudouConjugeEm('segundo', novo); setSegundo(novo); }} tentou={tentou} foco={t.foco.dois} exigeAnuencia={exige} arquivo={false} progressivo />
+            {segundo.conjugeDe !== undefined && versao?.saibaMaisDaParte?.conjugeParte && <SaibaMais {...versao.saibaMaisDaParte.conjugeParte} />}
+            <FormParte papel={papel} indice={2} dados={segundo} onChange={novo => { mudouConjugeEm(segundo, novo); setSegundo(novo); }} tentou={tentou} foco={t.foco.dois} exigeAnuencia={exige} arquivo={false} progressivo />
           </div>
         )}
 
         {maisDeUm === true && outros.map((d, i) => (
           <div key={i} className={`${styles.segundoBloco} ${styles.aparece}`} ref={i === outros.length - 1 ? ultimoRef : undefined}>
             <div className={styles.segundoTopo}>
-              <h2 className={styles.h2}>{tituloDe(i + 3)}</h2>
-              <Button variant="ghost" size="sm" className={styles.botaoRemover} iconLeft={<X size={16} />} onClick={() => removerOutro(i)}>{removerDe(i + 3)}</Button>
+              <h2 className={styles.h2}>{tituloDa(d, i + 3)}</h2>
+              {!fixo(d) && <Button variant="ghost" size="sm" className={styles.botaoRemover} iconLeft={<X size={16} />} onClick={() => removerOutro(i)}>{removerDe(i + 3)}</Button>}
             </div>
-            <FormParte papel={papel} indice={i + 3} dados={d} onChange={novo => { mudouConjugeEm(i, novo); setOutros(o => o.map((x, k) => (k === i ? novo : x))); }} tentou={tentou} foco={`${t.foco.um}${i + 3}`} exigeAnuencia={exige} arquivo={false} progressivo />
+            {d.conjugeDe !== undefined && versao?.saibaMaisDaParte?.conjugeParte && <SaibaMais {...versao.saibaMaisDaParte.conjugeParte} />}
+            <FormParte papel={papel} indice={i + 3} dados={d} onChange={novo => { mudouConjugeEm(d, novo); setOutros(o => o.map((x, k) => (k === i ? novo : x))); }} tentou={tentou} foco={`${t.foco.um}${i + 3}`} exigeAnuencia={exige} arquivo={false} progressivo />
           </div>
         ))}
 
         {faltaConjuge && <Feedback type="warning" message={`Em comunhão universal de bens, o cônjuge também é ${papel === 'locatario' ? 'quem está alugando' : 'proprietário'}. Adicione os dados dele(a) como outra pessoa.`} />}
 
         <div className={`${styles.adicionar} ${styles.aparece}`} data-foco={t.foco.mais}>
-          <p className={styles.adicionarAjuda}>{t.adicionarAjuda}</p>
+          {t.adicionarAjuda && <p className={styles.adicionarAjuda}>{t.adicionarAjuda}</p>}
           <div>
             <Button variant="outline" iconLeft={<Plus size={20} />} onClick={adicionarOutro}>{t.adicionar}</Button>
           </div>
+          {versao?.saibaMaisDaParte?.adicionar && <SaibaMais {...versao.saibaMaisDaParte.adicionar} />}
         </div>
 
         {maisDeUm === true && (
           <div className={styles.pergunta} data-foco={t.foco.regra} data-invalido={erroRegra ? 'true' : undefined}>
             <GrupoOpcoes legenda={t.regraLegenda} colunas={2} erro={erroRegra ? 'Escolha uma opção para continuar.' : undefined}>
               <OpcaoCard name={`regra-${papel}`} value="sim" checked={compartilhado === true} onChange={() => setCompartilhado(true)} icone={<Users />} titulo={t.regraSim.titulo} descricao={t.regraSim.descricao} />
-              <OpcaoCard name={`regra-${papel}`} value="nao" checked={compartilhado === false} onChange={() => setCompartilhado(false)} icone={<User />} titulo={t.regraNao.titulo} descricao={t.regraNao.descricao} />
+              <OpcaoCard name={`regra-${papel}`} value="nao" checked={compartilhado === false} onChange={() => setCompartilhado(false)} icone={<User />} titulo={t.regraNao.titulo} descricao={versao?.percentuaisDosProprietarios && papel === 'locador' ? 'Você escolhe a porcentagem de cada proprietário.' : t.regraNao.descricao} />
             </GrupoOpcoes>
           </div>
         )}

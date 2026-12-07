@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Building, CalendarDays, House, Info } from 'lucide-react';
-import { Button, Checkbox, Feedback, Input } from '../../index';
+import { Button, Checkbox, DatePicker, Feedback, Input } from '../../index';
+import { AvisoFlutuante, type AvisoFlutuanteDados } from '../fluxo/AvisoFlutuante';
 import { AvisoDeErros, levarAoPrimeiroErro } from '../fluxo/AvisoDeErros';
 import { useEdicaoDoResumo, SALVAR_E_VOLTAR } from '../fluxo/edicaoDoResumo';
 import { FluxoShell } from '../fluxo/FluxoShell';
@@ -39,7 +40,7 @@ export function notaDoPrazo(uso: Uso | null, prazo: string, semPrazo: boolean): 
 
 export interface AntesDeComecarProps {
   /** Respostas para mostrar (para as stories). Sem isso, usa a sessão do protótipo. */
-  inicial?: { uso?: Uso; imovel?: Imovel; prazo?: string; semPrazo?: boolean };
+  inicial?: { uso?: Uso; imovel?: Imovel; prazo?: string; semPrazo?: boolean; inicio?: string };
   /** Lembra as respostas ao ir e voltar entre as telas do protótipo. */
   persistir?: boolean;
   /** Já mostra o que falta (como depois de tentar seguir). */
@@ -60,17 +61,23 @@ const emCondominio = (i?: Imovel | null): 'sim' | 'nao' | null => (i === 'em-con
  *
  * NOTA PARA DESENVOLVIMENTO: ver "Regras do uso e do prazo" nas notas do Navegador de Protótipo.
  */
-export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false, onSair, onVoltar, onSeguinte, onVoltarAoResumo }: AntesDeComecarProps) {
+export function AntesDeComecar(props: AntesDeComecarProps) {
+  return <AntesDeComecarCorpo {...props} />;
+}
+
+function AntesDeComecarCorpo({ inicial, persistir = true, mostrarErros = false, onSair, onVoltar, onSeguinte, onVoltarAoResumo }: AntesDeComecarProps) {
   const sessao = useMemo(() => (persistir ? lerRespostas() : {}), [persistir]);
   const [uso, setUso] = useState<Uso | null>(inicial?.uso ?? sessao.uso ?? null);
   const [condominio, setCondominio] = useState<'sim' | 'nao' | null>(emCondominio(inicial?.imovel ?? sessao.imovel));
   const [prazo, setPrazo] = useState(inicial?.prazo ?? (sessao.contrato?.['va-prazo-unidade'] === 'indeterminado' ? '' : (sessao.contrato?.['va-prazo'] ?? '')));
   const [semPrazo, setSemPrazo] = useState(inicial?.semPrazo ?? sessao.contrato?.['va-prazo-unidade'] === 'indeterminado');
+  const [inicio, setInicio] = useState(inicial?.inicio ?? sessao.contrato?.['va-inicio'] ?? '');
+  const [aviso, setAviso] = useState<AvisoFlutuanteDados | null>(null);
   const [tentou, setTentou] = useState(mostrarErros);
   const [tentativa, setTentativa] = useState(0);
   const raiz = useRef<HTMLDivElement>(null);
   const versao = useVersaoDoFluxo();
-  const doResumo = useEdicaoDoResumo('tipo-locacao', ['uso', 'tipo-imovel', 'va-prazo']) && !!onVoltarAoResumo;
+  const doResumo = useEdicaoDoResumo('tipo-locacao', ['uso', 'tipo-imovel', 'va-prazo', 'va-inicio']) && !!onVoltarAoResumo;
 
   const temporada = uso === 'temporada';
   const unidade: UnidadeDoPrazo = temporada ? 'dias' : semPrazo ? 'indeterminado' : 'meses';
@@ -85,8 +92,8 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
     if (!persistir) return;
     if (uso) salvarRespostas({ uso });
     if (imovel) salvarRespostas({ imovel });
-    salvarContrato({ 'va-prazo': semPrazo ? '' : prazo, 'va-prazo-unidade': unidade });
-  }, [persistir, uso, imovel, prazo, semPrazo, unidade]);
+    salvarContrato({ 'va-prazo': semPrazo ? '' : prazo, 'va-prazo-unidade': unidade, 'va-inicio': inicio });
+  }, [persistir, uso, imovel, prazo, semPrazo, unidade, inicio]);
 
   // no celular, quando uma pergunta abre a seguinte, a tela rola até ela (no desktop, tudo já está à vista)
   const refs = [useRef<HTMLElement>(null), useRef<HTMLElement>(null), useRef<HTMLElement>(null)];
@@ -106,7 +113,21 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
     const novo = v as Uso;
     if (novo === uso) return;
     // a unidade do prazo muda (meses ou dias): o prazo digitado não vale mais
-    if (uso) { setPrazo(''); setSemPrazo(false); }
+    if (uso) {
+      const tinhaPrazo = !semPrazo && prazo.trim() !== '';
+      setPrazo(''); setSemPrazo(false);
+      // só avisa (e leva até o campo) quando já havia um prazo digitado e ele foi apagado
+      if (tinhaPrazo) {
+        const paraDias = novo === 'temporada';
+        setAviso({
+          id: Date.now(), type: 'info',
+          title: paraDias ? 'Prazo alterado para dias' : 'Prazo alterado para meses',
+          message: `O valor anterior foi removido porque a unidade mudou de ${paraDias ? 'meses para dias' : 'dias para meses'}. Preencha o prazo novamente.`,
+        });
+        const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.setTimeout(() => refs[2].current?.scrollIntoView({ block: 'center', behavior: reduzir ? 'auto' : 'smooth' }), 120);
+      }
+    }
     setUso(novo);
   };
   const escolherCondominio = (v: string) => { interagiu.current = true; setCondominio(v as 'sim' | 'nao'); };
@@ -119,9 +140,10 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
     if (!Number.isInteger(n) || n < 1 || n > maximo) return `Informe um número de 1 a ${maximo}.`;
     return undefined;
   })();
+  const erroInicio = mostra3 && !inicio ? 'Informe a data de início do contrato.' : undefined;
   const erroUso = tentou && !uso ? 'Escolha para que o imóvel será usado.' : undefined;
   const erroCondominio = tentou && mostra2 && !condominio ? 'Escolha se o imóvel fica em condomínio.' : undefined;
-  const qtdErros = (uso ? 0 : 1) + (mostra2 && !condominio ? 1 : 0) + (mostra3 && erroPrazo ? 1 : 0);
+  const qtdErros = (uso ? 0 : 1) + (mostra2 && !condominio ? 1 : 0) + (mostra3 && erroPrazo ? 1 : 0) + (erroInicio ? 1 : 0);
 
   const seguir = () => {
     setTentou(true);
@@ -132,7 +154,7 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
   const longo = !temporada && !semPrazo && Number(prazo) >= MESES_PARA_ANUENCIA;
   // com 10 anos ou mais, o aviso do cônjuge é a regra que importa: ele substitui a nota do prazo
   const nota = mostra3 && !longo ? notaDoPrazo(uso, prazo, semPrazo) : '';
-  const contrato = { 'va-prazo': semPrazo ? '' : prazo, 'va-prazo-unidade': unidade };
+  const contrato = { 'va-prazo': semPrazo ? '' : prazo, 'va-prazo-unidade': unidade, 'va-inicio': inicio };
   const resumo = construirResumo({ uso, imovel, contrato });
 
   return (
@@ -177,13 +199,13 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
 
         {/* 3. o prazo: meses na moradia, dias (até 90) na temporada */}
         {mostra3 && (
-          <section ref={refs[2]} className={estilos.pergunta} data-foco="va-prazo" data-invalido={erroPrazo && tentou ? 'true' : undefined} aria-label="Pergunta 3 de 3">
-            <h2 id="pergunta-prazo" className={estilos.legenda}>{temporada ? `3. Por quantos dias? (máximo de ${PRAZO_MAXIMO_DA_TEMPORADA})` : '3. Por quantos meses?'}</h2>
+          <section ref={refs[2]} className={estilos.pergunta} data-foco="va-prazo" data-invalido={(erroPrazo || erroInicio) && tentou ? 'true' : undefined} aria-label="Pergunta 3 de 3">
+            <h2 id="pergunta-prazo" className={estilos.legenda}>3. Por quanto tempo?</h2>
             <div className={estilos.prazo}>
-              {/* a própria pergunta nomeia o campo: sem um segundo rótulo repetindo "Quantos meses?" */}
+              <div className={estilos.coluna}>
               <div className={estilos.campo}>
                 <Input
-                  aria-labelledby="pergunta-prazo"
+                  label={temporada ? `Duração em dias (máximo de ${PRAZO_MAXIMO_DA_TEMPORADA})` : 'Duração em meses'}
                   value={semPrazo ? '' : prazo}
                   disabled={semPrazo}
                   inputMode="numeric"
@@ -194,6 +216,11 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
                 {nota && <p className={estilos.ajuda} role="status"><Info size={16} aria-hidden="true" />{nota}</p>}
               </div>
               {!temporada && <Checkbox label="Sem prazo definido" checked={semPrazo} onChange={() => { interagiu.current = true; setSemPrazo(x => !x); setPrazo(''); }} />}
+              </div>
+              {/* a data de início fica junto do prazo: as duas respostas definem a vigência do contrato */}
+              <div data-foco="va-inicio">
+                <DatePicker label="Data de início do contrato" value={inicio} onChange={v => { interagiu.current = true; setInicio(v); }} error={tentou ? erroInicio : undefined} />
+              </div>
             </div>
             {longo && (
               <Feedback
@@ -205,6 +232,8 @@ export function AntesDeComecar({ inicial, persistir = true, mostrarErros = false
             <SaibaMais {...(temporada ? SAIBA_MAIS_ANTES.prazoTemporada : SAIBA_MAIS_ANTES.prazoMoradia)} />
           </section>
         )}
+
+        <AvisoFlutuante aviso={aviso} />
 
         <AvisoDeErros tentativa={tentativa} quantidade={qtdErros} />
 

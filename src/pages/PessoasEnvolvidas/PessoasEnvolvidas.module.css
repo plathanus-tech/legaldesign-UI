@@ -58,7 +58,6 @@
 
 /* Cônjuge anuente: aviso discreto e, quando necessário, os campos dentro da própria pessoa */
 /* o botão de texto alinha o começo do texto dele ao começo do texto da nota (compensa o respiro interno do botão) */
-.acaoConjuge { margin-top: var(--spacing-xs); margin-left: calc(var(--control-padding-x-md) * -1); }
 .notaConjuge { margin: 0; max-width: 36rem; font: var(--text-body-s); letter-spacing: var(--text-body-s-tracking); color: var(--color-text-secondary); }
 .conjuge { display: flex; flex-direction: column; gap: var(--spacing-sm); padding: var(--spacing-md); background: var(--color-bg-surface); border: var(--border-width-thin) solid var(--color-border-subtle); border-radius: var(--radius-md); }
 /* espaço de 4px entre o X e o texto (o botão usa 8px por padrão) */

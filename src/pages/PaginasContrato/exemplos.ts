@@ -3,7 +3,7 @@ import type { Contrato } from '../fluxo/respostas';
 /** Respostas de exemplo das páginas 5 a 9, para as stories mostrarem as telas preenchidas. */
 export const IMOVEL_EXEMPLO: Contrato = {
   'im-cep': '01310-100', 'im-logradouro': 'Avenida Paulista', 'im-numero': '1000', 'im-complemento': 'Apto 52', 'im-bairro': 'Bela Vista', 'im-cidade': 'São Paulo', 'im-uf': 'SP',
-  'im-matricula': '12.345', 'im-mobiliado': 'nao', 'im-garagem': 'sim',
+  'im-matricula': '12.345', 'im-mobiliado': 'nao', 'im-garagem': 'sim', 'im-animais': 'sim',
 };
 
 export const VALORES_EXEMPLO: Contrato = {
@@ -15,7 +15,6 @@ export const VALORES_EXEMPLO: Contrato = {
 /** Perguntas que só existem para imóvel em condomínio. */
 export const CONDOMINIO_EXEMPLO: Contrato = {
   'va-cond-valor': 'R$ 650,00',
-  'va-cond-juros': 'sim', 'va-cond-juros-valor': '1', 'va-cond-multa': 'nao',
 };
 
 export const CONVIVENCIA_EXEMPLO: Contrato = {

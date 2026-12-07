@@ -50,9 +50,10 @@ export const journeysV2: Journey[] = [
       fluxo('v2-valores', '3 - Valores envolvidos', [
         tela('v2-3-1', '3.1 Aluguel', `${v}aluguel`, [['v2-3-1-ok', 'Preenchida', `${v}aluguel-preenchida`]]),
         tela('v2-3-2', '3.2 Condomínio (só em condomínio)', `${v}condominio`),
-        tela('v2-3-3', '3.3 Garantias', `${v}garantias`),
-        tela('v2-3-4', '3.4 Sanções contratuais', `${v}atraso-e-multas`, [['v2-3-4-erros', 'Com informações faltando', `${v}atraso-e-multas-com-erros`]]),
-        tela('v2-3-5', '3.5 Resumo de Valores', `${v}resumo-de-valores`, [['v2-3-5-sem', 'Sem condomínio', `${v}resumo-de-valores-sem-condominio`], ['v2-3-5-vazio', 'Nada preenchido', `${v}resumo-de-valores-vazio`]]),
+        tela('v2-3-3', '3.3 Atraso e correção', `${v}atraso-e-correcao`, [['v2-3-3-erros', 'Com informações faltando', `${v}atraso-e-correcao-com-erros`]]),
+        tela('v2-3-4', '3.4 Garantias', `${v}garantias`),
+        tela('v2-3-5', '3.5 Sanções contratuais', `${v}atraso-e-multas`, [['v2-3-5-erros', 'Com informações faltando', `${v}atraso-e-multas-com-erros`]]),
+        tela('v2-3-6', '3.6 Resumo de Valores', `${v}resumo-de-valores`, [['v2-3-6-sem', 'Sem condomínio', `${v}resumo-de-valores-sem-condominio`], ['v2-3-6-vazio', 'Nada preenchido', `${v}resumo-de-valores-vazio`]]),
       ]),
       fluxo('v2-ultimos', '4 - Últimos pontos', [
         tela('v2-4-1', '4.1 Últimos pontos', `${u}ultimos-pontos`, [['v2-4-1-vazia', 'Nada marcado', `${u}ultimos-pontos-vazia`], ['v2-4-1-erros', 'Com informações faltando', `${u}ultimos-pontos-com-erros`], ['v2-4-1-outra', 'Outra cidade e arbitragem', `${u}ultimos-pontos-outra-cidade-e-arbitragem`]]),

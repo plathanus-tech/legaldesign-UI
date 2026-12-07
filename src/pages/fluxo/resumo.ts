@@ -70,7 +70,9 @@ function itensDaParte(p: ParteResp | undefined, ids: Rotulos, nomes: Rotulos, re
     if (p.compartilhado !== null) {
       // plano Profissional (versão 2): cada um cobra a sua parte e a porcentagem de cada um aparece junto
       const todos = [p.principal, p.segundo, ...(p.outros ?? [])];
-      const partes = !p.compartilhado && todos.every(d => (d.percentual ?? '').trim() !== '') ? ` (${todos.map(d => `${d.nome.trim().split(' ')[0] || 'A preencher'} ${d.percentual}%`).join(', ')})` : '';
+      const comPercentual = todos.every(d => (d.percentual ?? '').trim() !== '');
+      // sem percentuais definidos (plano Essencial): a cláusula divide em partes iguais, 50% para cada um quando são dois
+      const partes = p.compartilhado ? '' : comPercentual ? ` (${todos.map(d => `${d.nome.trim().split(' ')[0] || 'A preencher'} ${d.percentual}%`).join(', ')})` : todos.length === 2 ? ' (50% para cada um)' : ' (partes iguais)';
       out.push({ id: ids.regra, rotulo: nomes.regra, valor: (p.compartilhado ? regras.sim : regras.nao) + partes });
     }
   }
@@ -250,17 +252,26 @@ export function fraseDoItem(item: ResumoItem): string {
     inq2: `Segunda pessoa alugando: ${valor}.`,
     'im-endereco': `O imóvel fica em ${valor}.`,
     'im-matricula': `Matrícula do imóvel: ${valor}.`,
+    'im-iptu': `Inscrição do IPTU: ${valor}.`,
+    'im-agua': `Unidade consumidora de água: ${valor}.`,
+    'im-energia': `Unidade consumidora de energia: ${valor}.`,
+    'im-garagem-desc': `Vaga de garagem: ${valor}.`,
     'im-inventario': `Inventário do imóvel com ${valor}.`,
     'va-aluguel': `Aluguel mensal de ${valor}.`,
     'va-inicio': `O aluguel começa em ${valor}.`,
     'va-prazo': `O contrato dura ${mesesComAnos(valor)}.`,
     'va-vencimento': `Vencimento ${valor.charAt(0).toLowerCase()}${valor.slice(1)} de cada mês.`,
     'va-forma': `O aluguel é pago por ${valor}.`,
-    'va-juros-valor': `Juros de ${valor} ao mês no atraso do aluguel.`,
-    'va-multa-valor': `Multa de ${valor} no atraso do aluguel.`,
+    'va-pix-chave': `Chave Pix: ${valor}.`,
+    'va-pix-favorecido': `Favorecido do Pix: ${valor}.`,
+    'va-banco': `Banco: ${valor}.`,
+    'va-agencia': `Agência: ${valor}.`,
+    'va-conta': `Conta: ${valor}.`,
+    'va-titular': `Titular da conta: ${valor}.`,
+    'va-juros-valor': `Juros de mora de ${valor} ao mês em qualquer atraso (aluguel, condomínio e outras despesas).`,
+    'va-multa-valor': `Multa compensatória de ${valor} em qualquer atraso (aluguel, condomínio e outras despesas).`,
+    'va-correcao': valor === 'Sem reajuste' ? 'Sem correção monetária, em todo o contrato.' : `Correção monetária pelo ${valor}, em todo o contrato.`,
     'va-cond-valor': `Taxa do condomínio de cerca de ${valor}.`,
-    'va-cond-juros-valor': `Juros de ${valor} ao mês no atraso do condomínio.`,
-    'va-cond-multa-valor': `Multa de ${valor} no atraso do condomínio.`,
     'sa-multa-valor': `O valor da multa por sair antes do prazo é de ${valor}.`,
     'sa-desoneracao-mes': `A multa deixa de valer a partir do ${valor}.`,
     'sa-desoneracao-aviso': `Para ter a isenção, quem está alugando avisa com ${valor} de antecedência.`,
@@ -326,14 +337,13 @@ export function frasesDoGrupo(itens: ResumoItem[]): FraseDoGrupo[] {
   if (por('va-aluguel') && (por('va-vencimento') || por('va-forma'))) {
     regra(['va-aluguel', 'va-vencimento', 'va-forma'], ponto(`Aluguel mensal de ${v('va-aluguel')}${por('va-vencimento') ? `, com vencimento ${baixa(v('va-vencimento'))}` : ''}${por('va-forma') ? `, pago por ${v('va-forma')}` : ''}`));
   }
-  const atrasoPartes = (p: string): string[] => [
-    por(`${p}-juros-valor`) ? `juros de ${v(`${p}-juros-valor`)} ao mês` : v(`${p}-juros`).toLowerCase() === 'não' ? 'sem juros' : '',
-    por(`${p}-multa-valor`) ? `multa de ${v(`${p}-multa-valor`)}` : v(`${p}-multa`).toLowerCase() === 'não' ? 'sem multa' : '',
+  // atraso: uma definição única, que vale para o aluguel, o condomínio e outras despesas
+  const atraso = [
+    por('va-juros-valor') ? `juros de mora de ${v('va-juros-valor')} ao mês` : v('va-juros').toLowerCase() === 'não' ? 'sem juros de mora' : '',
+    por('va-multa-valor') ? `multa compensatória de ${v('va-multa-valor')}` : v('va-multa').toLowerCase() === 'não' ? 'sem multa compensatória' : '',
+    por('va-correcao') ? (v('va-correcao') === 'Sem reajuste' ? 'sem correção monetária' : `correção monetária pelo ${v('va-correcao')}`) : '',
   ].filter(Boolean);
-  const atrasoAluguel = [...atrasoPartes('va'), ...(por('va-correcao') ? [`correção pelo ${v('va-correcao')}`] : [])];
-  if (atrasoAluguel.length >= 2) regra(['va-juros-valor', 'va-juros', 'va-multa-valor', 'va-multa', 'va-correcao'], `Se o aluguel atrasar: ${unir(atrasoAluguel)}.`);
-  const atrasoCond = atrasoPartes('va-cond');
-  if (por('va-cond-valor') && atrasoCond.length >= 1) regra(['va-cond-valor', 'va-cond-juros-valor', 'va-cond-juros', 'va-cond-multa-valor', 'va-cond-multa'], `Condomínio de cerca de ${v('va-cond-valor')}. Se atrasar: ${unir(atrasoCond)}.`);
+  if (atraso.length >= 2) regra(['va-juros-valor', 'va-juros', 'va-multa-valor', 'va-multa', 'va-correcao'], `Se qualquer valor atrasar (aluguel, condomínio e outras despesas): ${unir(atraso)}.`);
 
   // usar e conviver
   if (por('co-vistoria') && por('co-vistoria-prazo') && v('co-vistoria').toLowerCase() === 'sim') regra(['co-vistoria', 'co-vistoria-prazo'], `Há vistoria de entrada, e quem está alugando tem ${v('co-vistoria-prazo')} para questionar.`);
