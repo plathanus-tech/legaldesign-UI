@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ListChecks,
   Ban, Banknote, Car, ClipboardCheck, DoorOpen, FileSignature, Hammer, Handshake, House, Landmark,
-  Lock, PawPrint, Percent, QrCode, Receipt, Scale, ShieldCheck, Sofa, Trash2, Users, Wrench,
+  PawPrint, Percent, QrCode, Receipt, Scale, ShieldCheck, Sofa, Trash2, Users, Wrench,
 } from 'lucide-react';
 import { Feedback } from '../../index';
 import { validarParte } from '../PessoasEnvolvidas/FormParte';
@@ -196,13 +196,12 @@ function atrasoGeral(): Pergunta[] {
     sn('multa', 'Multa compensatória', 'Será cobrada multa compensatória?', 'A multa compensatória é um valor cobrado uma vez pelo atraso. Vale para o aluguel, o condomínio e outras despesas.', `O atraso ${NO_ATRASO} gera multa compensatória.`, `Não há multa compensatória ${NO_ATRASO}.`),
     valor('multa', 'Qual o valor da multa compensatória?'),
     {
-      id: 'va-correcao', rotulo: 'Correção monetária', tipo: 'opcoes', curtas: true, colunas: 2,
+      id: 'va-correcao', rotulo: 'Correção monetária', tipo: 'opcoes', curtas: true, colunas: 3,
       legenda: 'Qual índice faz a correção monetária?', ajuda: 'Correção monetária é a atualização do valor de uma dívida para acompanhar a inflação. O mesmo índice vale para todo o contrato',
       opcoes: [
         { valor: 'igpm', titulo: 'IGP-M', descricao: 'Índice da FGV, muito usado em aluguéis.', efeito: `O valor em atraso é corrigido pelo IGP-M, ${NO_ATRASO}.`, icone: <Percent /> },
         { valor: 'ipca', titulo: 'IPCA', descricao: 'Índice oficial da inflação, do IBGE.', efeito: `O valor em atraso é corrigido pelo IPCA, ${NO_ATRASO}.`, icone: <Percent /> },
-        { valor: 'ivar', titulo: 'IVAR (FGV)', descricao: 'Índice de aluguéis residenciais, da FGV.', efeito: `O valor em atraso é corrigido pelo IVAR (FGV), ${NO_ATRASO}.`, icone: <Percent /> },
-        { valor: 'nenhuma', titulo: 'Sem reajuste', descricao: 'O valor em atraso continua o mesmo.', efeito: `Não há correção monetária ${NO_ATRASO}.`, icone: <Lock /> },
+        { valor: 'selic', titulo: 'SELIC', descricao: 'Taxa básica de juros, definida pelo Banco Central.', efeito: `O valor em atraso é corrigido pela SELIC, ${NO_ATRASO}.`, icone: <Percent /> },
       ],
     } satisfies PerguntaOpcoes,
   ];
@@ -296,14 +295,13 @@ export const PAGINAS: PaginaDef[] = [
       { id: 'va-conta', rotulo: 'Conta', tipo: 'texto', label: 'Conta', ajuda: 'Número da conta, com o dígito', colado: true, quando: c => c['va-forma'] === 'transferencia' },
       { id: 'va-titular', rotulo: 'Titular da conta', tipo: 'texto', label: 'Titular da conta', ajuda: 'Nome de quem é o titular da conta', colado: true, quando: c => c['va-forma'] === 'transferencia' },
       {
-        id: 'va-reajuste', rotulo: 'Reajuste do aluguel', tipo: 'opcoes', colunas: 2, quando: NAO_E_TEMPORADA,
+        id: 'va-reajuste', rotulo: 'Reajuste do aluguel', tipo: 'opcoes', colunas: 3, quando: NAO_E_TEMPORADA,
         legenda: 'Como o aluguel será reajustado?',
         ajuda: 'O reajuste atualiza o valor do aluguel conforme o índice definido no contrato. O primeiro acontece após 12 meses e os próximos seguem o mesmo intervalo',
         opcoes: [
           { valor: 'igpm', titulo: 'Pelo IGP-M', descricao: 'Índice da FGV, muito usado em aluguéis.', efeito: 'O aluguel é reajustado a cada 12 meses (só depois dos primeiros 12) pelo IGP-M.', icone: <Percent /> },
           { valor: 'ipca', titulo: 'Pelo IPCA', descricao: 'Índice oficial da inflação, do IBGE.', efeito: 'O aluguel é reajustado a cada 12 meses (só depois dos primeiros 12) pelo IPCA.', icone: <Percent /> },
           { valor: 'ivar', titulo: 'Pelo IVAR (FGV)', descricao: 'Índice de aluguéis residenciais, da FGV.', efeito: 'O aluguel é reajustado a cada 12 meses (só depois dos primeiros 12) pelo IVAR (FGV).', icone: <Percent /> },
-          { valor: 'fixo', titulo: 'Sem reajuste', descricao: 'O valor continua o mesmo.', efeito: 'O valor do aluguel não muda durante o contrato.', icone: <Lock /> },
         ],
       },
       // Condomínio: só aparece quando o imóvel é em condomínio (escolhido na página 1)
@@ -774,9 +772,8 @@ export function frasePonto(ponto: PontoPadrao, c: Contrato): string {
 
 /** Correção do condomínio em atraso: usa o índice único do contrato (ou o texto geral, se ainda não escolheu). */
 function fraseDaCorrecaoDoCondominio(c: Contrato, padrao: string): string {
-  const indice = ({ igpm: 'IGP-M', ipca: 'IPCA', ivar: 'IVAR (FGV)' } as Record<string, string>)[c['va-correcao'] ?? ''];
-  if (c['va-correcao'] === 'nenhuma') return 'O valor do condomínio em atraso não tem correção monetária, como definido para o aluguel e as outras despesas.';
-  return indice ? `O valor do condomínio em atraso é corrigido pelo ${indice}, o mesmo índice definido para o aluguel e as outras despesas.` : padrao;
+  const indice = ({ igpm: 'o IGP-M', ipca: 'o IPCA', selic: 'a SELIC' } as Record<string, string>)[c['va-correcao'] ?? ''];
+  return indice ? `O valor do condomínio em atraso é corrigido pel${indice}, o mesmo índice definido para o aluguel e as outras despesas.` : padrao;
 }
 
 /** Devolução antecipada: mostra o aviso e a multa que a pessoa já escolheu na página de saída (ou o texto geral, se ainda não escolheu). */

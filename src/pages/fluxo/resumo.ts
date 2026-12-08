@@ -270,7 +270,7 @@ export function fraseDoItem(item: ResumoItem): string {
     'va-titular': `Titular da conta: ${valor}.`,
     'va-juros-valor': `Juros de mora de ${valor} ao mês em qualquer atraso (aluguel, condomínio e outras despesas).`,
     'va-multa-valor': `Multa compensatória de ${valor} em qualquer atraso (aluguel, condomínio e outras despesas).`,
-    'va-correcao': valor === 'Sem reajuste' ? 'Sem correção monetária, em todo o contrato.' : `Correção monetária pelo ${valor}, em todo o contrato.`,
+    'va-correcao': `Correção monetária ${artigoDoIndice(valor)} ${valor}, em todo o contrato.`,
     'va-cond-valor': `Taxa do condomínio de cerca de ${valor}.`,
     'sa-multa-valor': `O valor da multa por sair antes do prazo é de ${valor}.`,
     'sa-desoneracao-mes': `A multa deixa de valer a partir do ${valor}.`,
@@ -305,6 +305,8 @@ export interface FraseDoGrupo {
   frase: string;
 }
 
+/** "pelo IGP-M", "pelo IPCA", "pela SELIC": o artigo concorda com o índice. */
+const artigoDoIndice = (indice: string): string => (indice === 'SELIC' ? 'pela' : 'pelo');
 /** Primeira letra minúscula, menos em siglas (como "TV"). */
 const baixa = (t: string): string => (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 const ponto = (t: string): string => (/[.!?]$/.test(t) ? t : `${t}.`);
@@ -341,7 +343,7 @@ export function frasesDoGrupo(itens: ResumoItem[]): FraseDoGrupo[] {
   const atraso = [
     por('va-juros-valor') ? `juros de mora de ${v('va-juros-valor')} ao mês` : v('va-juros').toLowerCase() === 'não' ? 'sem juros de mora' : '',
     por('va-multa-valor') ? `multa compensatória de ${v('va-multa-valor')}` : v('va-multa').toLowerCase() === 'não' ? 'sem multa compensatória' : '',
-    por('va-correcao') ? (v('va-correcao') === 'Sem reajuste' ? 'sem correção monetária' : `correção monetária pelo ${v('va-correcao')}`) : '',
+    por('va-correcao') ? `correção monetária ${artigoDoIndice(v('va-correcao'))} ${v('va-correcao')}` : '',
   ].filter(Boolean);
   if (atraso.length >= 2) regra(['va-juros-valor', 'va-juros', 'va-multa-valor', 'va-multa', 'va-correcao'], `Se qualquer valor atrasar (aluguel, condomínio e outras despesas): ${unir(atraso)}.`);
 
