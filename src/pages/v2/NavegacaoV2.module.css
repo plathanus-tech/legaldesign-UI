@@ -26,6 +26,14 @@
 .divisaoAtiva { background: var(--color-bg-brand); color: var(--color-text-brand); }
 .divisaoAtiva::before { content: ''; position: absolute; inset-inline: 0; top: calc(-1 * var(--border-width-thin)); height: var(--spacing-2xs); background: var(--color-action-primary); }
 
+/* check de divisão completa: um selo verde no canto do ícone (o ícone continua identificável); aparece com uma micro animação na primeira vez */
+.icone { position: relative; display: inline-flex; }
+.selo { position: absolute; top: calc(-1 * var(--spacing-xs)); right: calc(-1 * var(--spacing-sm)); display: inline-flex; align-items: center; justify-content: center; width: var(--spacing-md); height: var(--spacing-md); border-radius: var(--radius-full); background: var(--color-action-success); color: var(--color-text-inverse); box-shadow: 0 0 0 var(--border-width-medium) var(--color-bg-surface); }
+.divisaoAtiva .selo { box-shadow: 0 0 0 var(--border-width-medium) var(--color-bg-brand); }
+.seloNovo { animation: seloAparece var(--transition-slow) both; }
+@keyframes seloAparece { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .seloNovo { animation: none; } }
+
 /* degradê nas bordas da fileira: só aparece do lado em que ainda há páginas escondidas */
 .degrade { position: absolute; top: 0; bottom: 0; width: var(--spacing-lg); pointer-events: none; opacity: 0; transition: opacity var(--transition-fast); }
 .degradeVisivel { opacity: 1; }

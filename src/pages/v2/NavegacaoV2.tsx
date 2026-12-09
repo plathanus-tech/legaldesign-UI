@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Banknote, Check, CircleDashed, FileText, Flag, House, Users, type LucideIcon } from 'lucide-react';
 import { cx } from '../../utils/cx';
-import { ORDEM_DAS_ETAPAS, paginasPreenchidas, subpaginasDaEtapa, SUBPAGINAS, type EtapaV2 } from './estrutura';
+import { divisoesCompletas, ORDEM_DAS_ETAPAS, paginasPreenchidas, subpaginasDaEtapa, SUBPAGINAS, type EtapaV2 } from './estrutura';
 import { irParaTela, type ChaveDaTela } from './navegarV2';
 import type { Imovel } from '../fluxo/respostas';
 import estilos from './NavegacaoV2.module.css';
@@ -20,6 +20,10 @@ const DIVISOES: Array<{ id: Divisao; rotulo: string; nomeCompleto: string; Icone
   })),
 ];
 
+/** Divisões cujo check já apareceu para a pessoa: o check só faz a micro animação na primeira vez em que a divisão fica completa. */
+const CHAVE_CHECKS = 'legal-design.checks.v2';
+const lerChecks = (): string[] => { try { return JSON.parse(sessionStorage.getItem(CHAVE_CHECKS) ?? '[]'); } catch { return []; } };
+
 export interface NavegacaoV2Props {
   /** A divisão em que a pessoa está ("antes" = as três perguntas rápidas do começo). */
   etapa: Divisao;
@@ -36,6 +40,13 @@ export interface NavegacaoV2Props {
 export function NavegacaoV2({ etapa, subpagina, imovel }: NavegacaoV2Props) {
   const paginas = etapa === 'antes' ? [] : subpaginasDaEtapa(etapa, imovel);
   const preenchidas = etapa === 'antes' ? {} : paginasPreenchidas(etapa, imovel);
+  const completas = divisoesCompletas(imovel);
+  // lido uma vez por tela: os que ainda não foram vistos fazem a animação de entrada
+  const [jaVistas] = useState(lerChecks);
+  useEffect(() => {
+    const feitas = Object.keys(completas).filter(k => completas[k]);
+    if (feitas.some(k => !jaVistas.includes(k))) { try { sessionStorage.setItem(CHAVE_CHECKS, JSON.stringify([...new Set([...jaVistas, ...feitas])])); } catch { /* sem armazenamento: o check só aparece sem animação */ } }
+  }, [etapa, subpagina]); // eslint-disable-line react-hooks/exhaustive-deps
   const atual = useRef<HTMLButtonElement>(null);
   const fileira = useRef<HTMLElement>(null);
   // há páginas escondidas além da borda esquerda ou direita da fileira? Um degradê avisa de que ela rola
@@ -118,16 +129,20 @@ export function NavegacaoV2({ etapa, subpagina, imovel }: NavegacaoV2Props) {
       <nav className={estilos.divisoes} aria-label="Divisões do preenchimento">
         {DIVISOES.map(({ id, rotulo, nomeCompleto, Icone, chave }) => {
           const ativa = id === etapa;
+          const completa = !!completas[id];
           return (
             <button
               key={id}
               type="button"
               className={cx(estilos.divisao, ativa && estilos.divisaoAtiva)}
               aria-current={ativa ? 'step' : undefined}
-              aria-label={nomeCompleto}
+              aria-label={completa ? `${nomeCompleto}, concluída` : nomeCompleto}
               onClick={() => { if (!ativa) irParaTela(chave); }}
             >
-              <Icone size={20} aria-hidden="true" />
+              <span className={estilos.icone}>
+                <Icone size={20} aria-hidden="true" />
+                {completa && <span className={cx(estilos.selo, !jaVistas.includes(id) && estilos.seloNovo)} aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
+              </span>
               <span>{rotulo}</span>
             </button>
           );

@@ -58,6 +58,16 @@ export function paginasPreenchidas(etapa: EtapaV2, imovel?: Imovel | null): Reco
   return Object.fromEntries(SUBPAGINAS[etapa].filter(s => s.id !== 'resumo').map(s => [s.id, completo(doId(s.id))]));
 }
 
+/** Quais divisões ("antes" = as três perguntas rápidas do começo) estão completas: têm respostas e nada obrigatório falta. */
+export function divisoesCompletas(imovel?: Imovel | null): Record<string, boolean> {
+  const r = lerRespostas();
+  const ctx: ContextoResumo = {
+    uso: r.uso, imovel: imovel ?? r.imovel, locador: r.locador, locatario: r.locatario, administracao: r.administracao,
+    imobiliaria: r.imobiliaria, usoAoPreencherLocador: r.usoAoPreencherLocador, contrato: r.contrato ?? {},
+  };
+  return Object.fromEntries(gruposPorEtapa(ctx).map(g => [g.id === 'v2-contrato' ? 'antes' : g.id.replace(/^v2-/, ''), g.itens.length > 0 && (g.faltam ?? []).length === 0]));
+}
+
 /** O cabeçalho da divisão para a página `subpagina` (por exemplo, `sobre` em `imovel`). */
 export function cabecalhoV2(etapa: EtapaV2, subpagina: string, imovel?: Imovel | null): CabecalhoDaDivisaoProps {
   const lista = subpaginasDaEtapa(etapa, imovel);
